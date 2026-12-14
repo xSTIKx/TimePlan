@@ -156,7 +156,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-14.10";
+const VERSION = "2026-12-14.11";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -312,8 +312,27 @@ async function loadDay(){
     if (di.length) $("sub").textContent = `${fmtLong(day)} · ${n} of ${di.length} done`;
   }
 
-  $("overdueSec").hidden = !overdue.length;
-  $("overdue").innerHTML = overdue.map(o=>
+  // forgotten Home/Family items: unticked ones from earlier days come back today until ticked (tracking starts Dec 14 2026)
+  let carry = [];
+  if (days.some(d=>sameDay(d,today0)) && !DEMO){
+    const from = new Date(Math.max(+addDays(today0,-14), +new Date(2026,11,14)));
+    if (from < today0){
+      const res = await Promise.allSettled(CALS.filter(c=>c.src!=="Plan").map(c =>
+        api(`/api/calendars/${c.id}?start=${encodeURIComponent(from.toISOString())}&end=${encodeURIComponent(today0.toISOString())}`).then(evs=>evs.map(e=>({...e,cal:c})))));
+      res.forEach(r=>{ if (r.status==="fulfilled") r.value.forEach(e=>{
+        if (e.start.date) return;
+        const it = {title:e.summary, s:parseHaLocal(e.start.dateTime), e:parseHaLocal(e.end.dateTime), src:e.cal.src, c:e.cal.c};
+        if (it.s < today0 && !isDone(it)) carry.push(it);
+      }); });
+      carry.sort((a,b)=>a.s-b.s);
+    }
+  }
+
+  $("overdueSec").hidden = !overdue.length && !carry.length;
+  $("overdue").innerHTML = carry.map(it=>
+    `<div class="row" style="--c:${it.c}"><span class="t">${fmtT(it.s)}</span>
+     <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)} · not done on ${fmtD(it.s)}</div></span>${chk(it)}</div>`).join("") +
+   overdue.map(o=>
     `<div class="row" style="--c:var(--rem)"><span class="t">${fmtT(o.due)}</span>
      <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:(()=>{const x=new Date(today0); x.setHours(o.due.getHours(),o.due.getMinutes(),0,0); return x;})(), c:"var(--rem)"})}</div>`).join("");
 
