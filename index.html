@@ -102,7 +102,7 @@ const REMINDERS = "todo.reminders";
   const m = location.hash.match(/k=([^&]+)/);
   if (m){ localStorage.setItem("tp_key", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname); }
 })();
-const KEY = localStorage.getItem("tp_key");
+let KEY = localStorage.getItem("tp_key");
 
 const $ = id => document.getElementById(id);
 let day = startOfDay(new Date());
@@ -139,7 +139,17 @@ async function loadDay(){
   $("day").textContent = isToday ? "Today" : fmtD(day);
   $("listTitle").textContent = fmtD(day);
   $("list").innerHTML = '<p class="muted">Loading…</p>';
-  if (!KEY){ $("list").innerHTML=""; banner('No key yet. Open the link from <b>iCloud Drive → Time management → TimePlan link.txt</b> once.', "err"); return; }
+  if (!KEY){
+    $("list").innerHTML="";
+    banner('No key yet. Open <b>iCloud Drive → Time management → TimePlan link.txt</b>, copy the whole link, paste it here and tap Save.<div style="display:grid;gap:6px;margin-top:8px"><input id="keyIn" placeholder="Paste the link here" autocomplete="off"><button class="pri" id="keySave" type="button">Save</button></div>', "err");
+    $("keySave").onclick = ()=>{
+      const v = $("keyIn").value.trim(); const m = v.match(/k=([^&\s]+)/);
+      const k = m ? decodeURIComponent(m[1]) : v;
+      if (k.length < 40){ $("keyIn").value=""; $("keyIn").placeholder="That doesn't look like the link. Try again."; return; }
+      localStorage.setItem("tp_key", k); KEY = k; loadDay();
+    };
+    return;
+  }
 
   try{
     const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+KEY}});
@@ -167,8 +177,8 @@ async function loadDay(){
   results.forEach((r,i)=>{
     if (r.status==="fulfilled") r.value.forEach(e=>{
       const allDay = !!e.start.date;
-      const s = allDay ? new Date(e.start.date+"T00:00:00") : new Date(e.start.dateTime);
-      const en = allDay ? null : new Date(e.end.dateTime);
+      const s = allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime);
+      const en = allDay ? null : parseHaLocal(e.end.dateTime);
       items.push({title:e.summary, s, e:en, allDay, src:e.cal.src, color:e.cal.color, link:calshow(s)});
     }); else banner(`Couldn't read ${esc(CALS[i].src)}: ${esc(r.reason.message)}`, "err");
   });
@@ -180,7 +190,7 @@ async function loadDay(){
     const today0 = startOfDay(new Date());
     list.forEach(it=>{
       if (!it.due || !it.due.includes("T")) return;          // only reminders with a time
-      const due = new Date(it.due);
+      const due = parseHaLocal(it.due); // HA wall-clock time (Winnipeg); ignore the offset, some sources still use the old -06:00 rule
       if (sameDay(due, day)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
       else if (due < today0){
         overdue.push({title:it.summary, due, uid:it.uid, dueRaw:it.due});
