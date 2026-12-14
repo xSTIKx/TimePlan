@@ -49,7 +49,7 @@
   <div class="row">
     <button id="prev" aria-label="Previous day">‹</button>
     <h1 id="day">TimePlan</h1>
-    <button id="today">Today</button>
+    <button id="today">Back to today</button>
     <button id="next" aria-label="Next day">›</button>
   </div>
   <div class="row" style="margin-top:8px" id="spanRow">
@@ -96,6 +96,18 @@
 
 <script>
 "use strict";
+const VERSION = "2026-12-14.6";
+// self-update: GitHub Pages caches ~10 min, and Home Screen apps keep old copies; check for a newer file and reload
+(async function(){
+  try{
+    const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
+    const m = t.match(/const VERSION = "([^"]+)"/);
+    if (m && m[1] !== VERSION && !sessionStorage.getItem("tp_reloaded_"+m[1])){
+      sessionStorage.setItem("tp_reloaded_"+m[1], "1");
+      location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]));
+    }
+  }catch(e){}
+})();
 const HA = "https://homeassistant.tail8c8f58.ts.net";
 const CALS = [
   {id:"calendar.time_management", src:"Plan",   color:"var(--plan)"},
@@ -145,7 +157,8 @@ function banner(html, cls=""){ const b=document.createElement("div"); b.classNam
 async function loadDay(){
   $("banners").innerHTML="";
   const isToday = sameDay(day, new Date());
-  $("day").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : (isToday ? "Today" : fmtD(day));
+  $("day").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : (isToday ? "Today · " : "") + fmtD(day);
+  $("today").hidden = isToday;
   $("listTitle").textContent = span>1 ? "Days" : fmtD(day);
   document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
   const days = Array.from({length:span}, (_,i)=>addDays(day,i));
