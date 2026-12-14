@@ -175,7 +175,7 @@ async function loadDay(){
       const due = new Date(it.due);
       if (sameDay(due, day)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
       else if (due < today0){
-        overdue.push({title:it.summary, due, uid:it.uid, due:it.due});
+        overdue.push({title:it.summary, due, uid:it.uid, dueRaw:it.due});
         if (day >= today0){ // shows again every day at the same time until ticked
           const s = new Date(day); s.setHours(due.getHours(), due.getMinutes(), 0, 0);
           items.push({title:"🔁 "+it.summary, s, e:null, src:"Reminder, not done since "+fmtD(due), color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
