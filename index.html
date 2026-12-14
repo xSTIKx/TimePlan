@@ -5,99 +5,153 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#0c0e15">
 <title>TimePlan</title>
 <style>
-  :root{--bg:#111214;--card:#1c1d21;--line:#2a2c31;--text:#eceef1;--mute:#9a9ea6;--acc:#7aa7ff;
-    --plan:#7aa7ff;--home:#5fc98a;--family:#e0a458;--rem:#d98ad6;--mar:#8a93a3;--warn:#ff7a6b;--ok:#5fc98a}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px)}
-  header{position:sticky;top:0;background:var(--bg);z-index:2;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
-  .row{display:flex;align-items:center;gap:8px}
-  h1{font-size:20px;margin:0;flex:1}
-  button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-  button.pri{background:var(--acc);border-color:var(--acc);color:#0b1020;font-weight:600}
+  :root{
+    --bg:#0c0e15; --bg2:#12151f; --card:#161a26; --line:#222839; --hour:#1a1f2d;
+    --text:#e8ebf4; --mute:#7f88a3; --dim:#4f5772;
+    --plan:#6f8dff; --home:#4fd18b; --family:#f0a960; --rem:#e08ae0; --now:#ff5d73; --warn:#ff7a6b;
+    --hourH:64px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{margin:0;min-height:100vh;color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+    background:radial-gradient(120% 60% at 0% 0%,#18203a 0%,var(--bg) 55%);
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 96px)}
+  a{color:var(--plan)}
+  button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
   button:disabled{opacity:.5}
-  button.on{border-color:var(--acc);color:var(--acc)}
-  h3{font-size:15px;margin:14px 0 6px}
-  main{padding:12px 16px;max-width:640px;margin:0 auto}
-  .banner{background:#3a2a12;border:1px solid #6b4a1a;border-radius:10px;padding:10px 12px;margin-bottom:12px}
-  .err{background:#3a1616;border-color:#6b2a2a}
-  section{margin-bottom:18px}
-  h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
-  .item{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
-  .item.now{border-color:var(--acc)}
-  .item.past{opacity:.55}
-  .bar{width:4px;align-self:stretch;border-radius:2px;flex:none}
-  .t{font-variant-numeric:tabular-nums;color:var(--mute);min-width:92px;font-size:14px}
-  .s{flex:1}
-  .src{font-size:12px;color:var(--mute)}
-  a{color:var(--acc)}
-  form{display:grid;gap:8px}
-  input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
-  .grid2{display:grid;grid-template-columns:1fr 110px;gap:8px}
-  #result{margin-top:10px}
-  .choices{display:grid;gap:6px;margin-top:8px}
+  input{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
+  input:focus{border-color:var(--plan)}
+
+  header{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+  .titleRow{display:flex;align-items:flex-end;gap:10px}
+  h1{font-size:30px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
+  .sub{color:var(--mute);font-size:14px;margin-top:3px}
+  .nav{display:flex;gap:6px}
+  .nav button{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:18px}
+  .chips{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .chip.on{border-color:var(--plan);color:var(--plan);box-shadow:0 0 0 1px var(--plan) inset}
+  .chip.today{border-color:var(--now);color:var(--now)}
+
+  main{padding:4px 18px;max-width:640px;margin:0 auto}
+  .banner{border:1px solid #6b4a1a;color:#f3c98b;border-radius:14px;padding:11px 14px;margin-bottom:10px;background:#f0a9600d}
+  .banner.err{border-color:#7a2d36;color:#ffb3bb;background:#ff5d730d}
+  .banner.ok{border-color:#25603f;color:#9fe3b0;background:#4fd18b0d}
   .muted{color:var(--mute);font-size:14px}
-  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:6px}
-  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);margin:18px 0 8px;font-weight:700}
+  h3{font-size:16px;margin:22px 0 8px;font-weight:700}
+  h3 .tag{color:var(--now);font-weight:600}
+
+  /* outlined rows (list + still-not-done) */
+  .row{display:flex;gap:12px;align-items:center;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
+    background:color-mix(in srgb,var(--c) 7%,transparent);border-left:3px solid var(--c);border-radius:14px;padding:10px 12px;margin-bottom:8px;color:inherit;text-decoration:none}
+  .row .t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;min-width:78px}
+  .row .s{flex:1;min-width:0}
+  .row .n{font-weight:600;color:var(--c)}
+  .row .src{font-size:12px;color:var(--mute)}
+  .row.past{opacity:.45}
+  .done{border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);padding:6px 12px;font-size:13px;flex:none}
+  .ok{color:var(--home);font-size:12px;flex:none}
+
+  /* timeline */
+  .allday{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .pill{border:1px solid var(--c);color:var(--c);border-radius:999px;padding:4px 10px;font-size:13px;text-decoration:none;background:color-mix(in srgb,var(--c) 8%,transparent)}
+  .tl{position:relative;margin-left:46px}
+  .hr{position:absolute;left:-46px;width:38px;text-align:right;font-size:11px;color:var(--dim);transform:translateY(-7px)}
+  .hl{position:absolute;left:0;right:0;border-top:1px solid var(--hour)}
+  .blk{position:absolute;border:1.5px solid var(--c);border-radius:14px;padding:7px 10px;overflow:hidden;color:var(--c);text-decoration:none;
+    background:color-mix(in srgb,var(--c) 9%,var(--bg));box-shadow:0 0 18px -10px var(--c)}
+  .blk .n{font-weight:650;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .blk .tt{font-size:12px;color:var(--mute);margin-top:1px}
+  .blk.past{opacity:.45;box-shadow:none}
+  .blk.nowb{box-shadow:0 0 22px -6px var(--c)}
+  .pin{position:absolute;display:flex;align-items:center;gap:6px;height:26px;border:1px solid var(--c);color:var(--c);border-radius:999px;padding:0 4px 0 10px;
+    font-size:12.5px;background:var(--bg);white-space:nowrap;overflow:hidden;transform:translateY(-13px);z-index:2;right:4px;text-decoration:none}
+  .pin .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .pin .done{padding:2px 8px;font-size:12px}
+  .pin.past{opacity:.5}
+  .nowl{position:absolute;left:-6px;right:0;border-top:2px solid var(--now);z-index:3}
+  .nowl:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--now);box-shadow:0 0 10px var(--now)}
+  .nowl span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--now)}
+
+  /* add sheet */
+  .fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:60px;height:60px;border-radius:50%;z-index:6;
+    border:1.5px solid var(--plan);color:var(--plan);font-size:30px;background:color-mix(in srgb,var(--plan) 12%,var(--bg));box-shadow:0 0 24px -6px var(--plan);display:grid;place-items:center;padding:0}
+  .sheetBg{position:fixed;inset:0;background:#0009;z-index:7;display:none}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;
+    padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .22s ease;max-width:640px;margin:0 auto}
+  .sheet.open{transform:none}
+  .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+  .sheet form{display:grid;gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 96px;gap:10px}
+  .primary{border-color:var(--plan);color:var(--plan);background:color-mix(in srgb,var(--plan) 12%,transparent);padding:12px;border-radius:14px;font-weight:650}
+  .choices{display:grid;gap:8px;margin-top:10px}
+  .choices button{border-radius:14px;padding:12px;text-align:left}
+  .choices .best{border-color:var(--home);color:var(--home)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:18px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--c);margin-right:5px;vertical-align:-1px}
 </style>
 </head>
 <body>
 <header>
-  <div class="row">
-    <button id="prev" aria-label="Previous day">‹</button>
-    <h1 id="day">TimePlan</h1>
-    <button id="today">Back to today</button>
-    <button id="next" aria-label="Next day">›</button>
+  <div class="titleRow">
+    <div style="flex:1">
+      <h1 id="title">Today</h1>
+      <div class="sub" id="sub">…</div>
+    </div>
+    <div class="nav">
+      <button id="prev" aria-label="Previous">‹</button>
+      <button id="next" aria-label="Next">›</button>
+    </div>
   </div>
-  <div class="row" style="margin-top:8px" id="spanRow">
-    <span class="muted">Show</span>
-    <button type="button" data-span="1">1 day</button>
-    <button type="button" data-span="3">3 days</button>
-    <button type="button" data-span="7">Week</button>
-  </div>
-  <div class="legend">
-    <span><i class="dot" style="background:var(--plan)"></i>Plan</span>
-    <span><i class="dot" style="background:var(--home)"></i>Home</span>
-    <span><i class="dot" style="background:var(--family)"></i>Family</span>
-    <span><i class="dot" style="background:var(--rem)"></i>Reminder</span>
+  <div class="chips">
+    <button class="chip" data-span="1">Day</button>
+    <button class="chip" data-span="3">3 days</button>
+    <button class="chip" data-span="7">Week</button>
+    <button class="chip today" id="today" hidden>Back to today</button>
   </div>
 </header>
+
 <main>
   <div id="banners"></div>
-
-  <section>
-    <h2>Add to plan</h2>
-    <form id="addForm" autocomplete="off">
-      <input id="what" placeholder="What? e.g. Sand wardrobe" required>
-      <div class="grid2">
-        <input id="when" placeholder="When? e.g. tomorrow 1 PM" required>
-        <input id="mins" inputmode="numeric" placeholder="Min" value="30">
-      </div>
-      <button class="pri" id="checkBtn" type="submit">Check time</button>
-    </form>
-    <div id="result"></div>
-  </section>
-
   <section id="overdueSec" hidden>
     <h2>Still not done</h2>
     <div id="overdue"></div>
   </section>
-
-  <section>
-    <h2 id="listTitle">Day</h2>
-    <div id="list"><p class="muted">Loading…</p></div>
-    <p class="muted">To change or delete a plan item, tap it to open Calendar. Ticks reach your iPhone when the HA app syncs.</p>
-  </section>
+  <div id="list"><p class="muted">Loading…</p></div>
+  <div class="legend">
+    <span style="--c:var(--plan)"><i></i>Plan</span>
+    <span style="--c:var(--home)"><i></i>Home</span>
+    <span style="--c:var(--family)"><i></i>Family</span>
+    <span style="--c:var(--rem)"><i></i>Reminder</span>
+  </div>
+  <p class="muted">Tap a plan item to change or delete it in Calendar. Pull down to refresh.</p>
 </main>
+
+<button class="fab" id="fab" aria-label="Add to plan">＋</button>
+<div class="sheetBg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <form id="addForm" autocomplete="off">
+    <input id="what" placeholder="What? e.g. Sand wardrobe" required>
+    <div class="grid2">
+      <input id="when" placeholder="When? e.g. tomorrow 1 PM" required>
+      <input id="mins" inputmode="numeric" placeholder="Min" value="30">
+    </div>
+    <button class="primary" id="checkBtn" type="submit">Check time</button>
+  </form>
+  <div id="result"></div>
+</div>
 
 <script>
 "use strict";
-const VERSION = "2026-12-14.7";
-// self-update: GitHub Pages caches ~10 min, and Home Screen apps keep old copies; check for a newer file and reload
+const VERSION = "2026-12-14.8";
+const DEMO = /[?&]demo=1/.test(location.search);
+// self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
+  if (DEMO) return;
   try{
     const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
     const m = t.match(/const VERSION = "([^"]+)"/);
@@ -107,20 +161,20 @@ const VERSION = "2026-12-14.7";
     }
   }catch(e){}
 })();
+
 const HA = "https://homeassistant.tail8c8f58.ts.net";
 const CALS = [
-  {id:"calendar.time_management", src:"Plan",   color:"var(--plan)"},
-  {id:"calendar.home",            src:"Home",   color:"var(--home)"},
-  {id:"calendar.family",          src:"Family", color:"var(--family)"},
+  {id:"calendar.time_management", src:"Plan",   c:"var(--plan)",   edit:true},
+  {id:"calendar.home",            src:"Home",   c:"var(--home)"},
+  {id:"calendar.family",          src:"Family", c:"var(--family)"},
 ];
 const REMINDERS = "todo.reminders";
 
-// ---- key: from #k=..., kept in localStorage, removed from the address bar
 (function(){
   const m = location.hash.match(/k=([^&]+)/);
   if (m){ localStorage.setItem("tp_key", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname); }
 })();
-let KEY = localStorage.getItem("tp_key");
+let KEY = localStorage.getItem("tp_key") || (DEMO ? "demo" : null);
 
 const $ = id => document.getElementById(id);
 let day = startOfDay(new Date());
@@ -131,9 +185,8 @@ function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; 
 function sameDay(a,b){ return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
 function fmtT(d){ return d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
 function fmtD(d){ return d.toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}); }
-function pad(n){ return String(n).padStart(2,"0"); }
-function haLocal(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`; }
-function parseHaLocal(s){ // "yyyy-MM-dd HH:mm:ss" -> Date (device local = Winnipeg)
+function fmtLong(d){ return d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"}); }
+function parseHaLocal(s){ // HA wall-clock time (Winnipeg); the offset is ignored on purpose
   const m = s && s.match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); if(!m) return null;
   return new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]);
 }
@@ -148,22 +201,47 @@ async function api(path, opts={}){
 const svc = (domain, service, data, ret) =>
   api(`/api/services/${domain}/${service}${ret?"?return_response":""}`, {method:"POST", body:JSON.stringify(data||{})});
 const state = id => api(`/api/states/${id}`).then(s=>s.state).catch(()=> "");
-
 function banner(html, cls=""){ const b=document.createElement("div"); b.className="banner "+cls; b.innerHTML=html; $("banners").appendChild(b); }
 
-// ---- day view
+// ---------- data
+async function fetchAll(start, end){
+  if (DEMO) return demoData(start);
+  try{ await svc("homeassistant","update_entity",{entity_id:CALS.map(c=>c.id)}); }catch(e){}
+  const events = [];
+  const res = await Promise.allSettled(CALS.map(c =>
+    api(`/api/calendars/${c.id}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`)
+      .then(evs => evs.map(e => ({...e, cal:c})))));
+  res.forEach((r,i)=>{
+    if (r.status==="fulfilled") r.value.forEach(e=>{
+      const allDay = !!e.start.date;
+      const s = allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime);
+      const en = allDay ? null : parseHaLocal(e.end.dateTime);
+      events.push({title:e.summary, s, e:en, allDay, src:e.cal.src, c:e.cal.c});
+    }); else banner(`Couldn't read ${esc(CALS[i].src)}: ${esc(r.reason.message)}`, "err");
+  });
+  let rems = [];
+  try{
+    const r = await svc("todo","get_items",{entity_id:REMINDERS, status:"needs_action"}, true);
+    rems = ((r.service_response||r)[REMINDERS]?.items || []).filter(it=>it.due && it.due.includes("T"))
+      .map(it=>({title:it.summary, due:parseHaLocal(it.due), dueRaw:it.due, uid:it.uid}));
+  }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
+  return {events, rems};
+}
+
+// ---------- render
 async function loadDay(){
   $("banners").innerHTML="";
-  const isToday = sameDay(day, new Date());
-  $("day").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : (isToday ? "Today · " : "") + fmtD(day);
-  $("today").hidden = isToday;
-  $("listTitle").textContent = span>1 ? "Days" : fmtD(day);
-  document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
+  const today0 = startOfDay(new Date());
+  const isToday = sameDay(day, today0);
   const days = Array.from({length:span}, (_,i)=>addDays(day,i));
-  $("list").innerHTML = '<p class="muted">Loading…</p>';
+  $("title").textContent = span>1 ? `${fmtD(day).replace(/,.*/,"")} – ${fmtD(addDays(day,span-1)).replace(/,.*/,"")}` : (isToday ? "Today" : day.toLocaleDateString([], {weekday:"long"}));
+  $("sub").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : fmtLong(day);
+  $("today").hidden = days.some(d=>sameDay(d,today0));
+  document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
+
   if (!KEY){
     $("list").innerHTML="";
-    banner('No key yet. Open <b>iCloud Drive → Time management → TimePlan link.txt</b>, copy the whole link, paste it here and tap Save.<div style="display:grid;gap:6px;margin-top:8px"><input id="keyIn" placeholder="Paste the link here" autocomplete="off"><button class="pri" id="keySave" type="button">Save</button></div>', "err");
+    banner('No key yet. Open <b>iCloud Drive → Time management → TimePlan link.txt</b>, copy the whole link, paste it here and tap Save.<div style="display:grid;gap:8px;margin-top:10px"><input id="keyIn" placeholder="Paste the link here" autocomplete="off"><button class="primary" id="keySave" type="button">Save</button></div>', "err");
     $("keySave").onclick = ()=>{
       const v = $("keyIn").value.trim(); const m = v.match(/k=([^&\s]+)/);
       const k = m ? decodeURIComponent(m[1]) : v;
@@ -172,103 +250,125 @@ async function loadDay(){
     };
     return;
   }
-
-  try{
-    const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+KEY}});
-    if (r.status===401){ $("list").innerHTML=""; banner("The app's key was refused by Home Assistant. Open the link in <b>TimePlan link.txt</b> again.", "err"); return; }
-  }catch(e){
-    $("list").innerHTML="";
-    banner("Can't reach Home Assistant.<br>1. Is <b>Tailscale</b> on?<br>2. Settings → Wi-Fi → (i) → turn off <b>Limit IP Address Tracking</b>.<br>3. In Tailscale, <b>Use Tailscale DNS</b> on. Then reload.", "err");
-    return;
-  }
-  try{
-    const paused = await state("input_boolean.plan_paused");
-    if (paused==="on"){
-      const why = await state("input_text.plan_pause_reason");
-      banner(`⏸ Plan paused${why?` (${esc(why)})`:""}. Say <b>back</b> in Skip day to resume.`);
+  if (!DEMO){
+    try{
+      const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+KEY}});
+      if (r.status===401){ $("list").innerHTML=""; banner("The app's key was refused by Home Assistant. Paste the link from <b>TimePlan link.txt</b> again.", "err"); localStorage.removeItem("tp_key"); KEY=null; return; }
+    }catch(e){
+      $("list").innerHTML="";
+      banner("Can't reach Home Assistant.<br>1. Is <b>Tailscale</b> on?<br>2. Settings → Wi-Fi → (i) → turn off <b>Limit IP Address Tracking</b>.<br>3. In Tailscale, <b>Use Tailscale DNS</b> on. Then pull down to refresh.", "err");
+      return;
     }
-  }catch(e){}
+    try{
+      if (await state("input_boolean.plan_paused")==="on"){
+        const why = await state("input_text.plan_pause_reason");
+        banner(`⏸ Plan paused${why?` (${esc(why)})`:""}. Say <b>back</b> in Skip day to resume.`);
+      }
+    }catch(e){}
+  }
 
-  const start = day, end = addDays(day,span);
-  try{ await svc("homeassistant","update_entity",{entity_id:CALS.filter(c=>!c.noRefresh).map(c=>c.id)}); }catch(e){}
+  const {events, rems} = await fetchAll(day, addDays(day,span));
 
-  const items = [];
-  const results = await Promise.allSettled(CALS.map(c =>
-    api(`/api/calendars/${c.id}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`)
-      .then(evs => evs.map(e => ({...e, cal:c})))));
-  results.forEach((r,i)=>{
-    if (r.status==="fulfilled") r.value.forEach(e=>{
-      const allDay = !!e.start.date;
-      const s = allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime);
-      const en = allDay ? null : parseHaLocal(e.end.dateTime);
-      items.push({title:e.summary, s, e:en, allDay, src:e.cal.src, color:e.cal.color, link:calshow(s)});
-    }); else banner(`Couldn't read ${esc(CALS[i].src)}: ${esc(r.reason.message)}`, "err");
-  });
+  // reminders: on their day, and overdue ones again every day from today at the same time
+  const items = events.slice();
+  const overdue = rems.filter(r=>r.due < today0).sort((a,b)=>a.due-b.due);
+  rems.forEach(r=> days.forEach(d=>{
+    if (sameDay(r.due,d)) items.push({title:r.title, s:r.due, pin:true, c:"var(--rem)", src:"Reminder", uid:r.uid, dueRaw:r.dueRaw});
+    else if (r.due < today0 && d >= today0){
+      const s = new Date(d); s.setHours(r.due.getHours(), r.due.getMinutes(), 0, 0);
+      items.push({title:"🔁 "+r.title, s, pin:true, c:"var(--rem)", src:"since "+fmtD(r.due), uid:r.uid, dueRaw:r.dueRaw});
+    }
+  }));
 
-  const overdue = [];
-  try{
-    const res = await svc("todo","get_items",{entity_id:REMINDERS, status:"needs_action"}, true);
-    const list = (res.service_response||res)[REMINDERS]?.items || [];
-    const today0 = startOfDay(new Date());
-    list.forEach(it=>{
-      if (!it.due || !it.due.includes("T")) return;          // only reminders with a time
-      const due = parseHaLocal(it.due); // HA wall-clock time (Winnipeg); ignore the offset, some sources still use the old -06:00 rule
-      if (due < today0) overdue.push({title:it.summary, due, uid:it.uid, dueRaw:it.due});
-      days.forEach(d=>{
-        if (sameDay(due, d)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
-        else if (due < today0 && d >= today0){ // shows again every day at the same time until ticked
-          const s = new Date(d); s.setHours(due.getHours(), due.getMinutes(), 0, 0);
-          items.push({title:"🔁 "+it.summary, s, e:null, src:"Reminder, not done since "+fmtD(due), color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
-        }
-      });
-    });
-  }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
-
-  // overdue box
   $("overdueSec").hidden = !overdue.length;
-  $("overdue").innerHTML = overdue.sort((a,b)=>a.due-b.due).map(o=>
-    `<div class="item"><span class="bar" style="background:var(--rem)"></span>
-     <span class="t">${fmtT(o.due)}</span><span class="s">${esc(o.title)}<div class="src">since ${fmtD(o.due)}</div></span>${doneBtn(o.uid, o.dueRaw)}</div>`).join("");
+  $("overdue").innerHTML = overdue.map(o=>
+    `<div class="row" style="--c:var(--rem)"><span class="t">${fmtT(o.due)}</span>
+     <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw)}</div>`).join("");
 
-  // list
-  items.sort((a,b)=> (b.allDay-a.allDay) || (a.s-b.s));
-  const now = new Date();
-  const row = it=>{
-    const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
-    const cls = (!it.allDay && it.e && it.s<=now && now<it.e) ? "now" : ((!it.allDay && (it.e||it.s) < now) ? "past" : "");
-    if (it.uid) return `<div class="item ${cls}"><span class="bar" style="background:${it.color}"></span><span class="t">${t}</span>
-      <span class="s">${esc(it.title)}<div class="src">${esc(it.src)}</div></span>${doneBtn(it.uid, it.due)}</div>`;
-    return `<a class="item ${cls}" href="${it.link}" style="text-decoration:none;color:inherit">
-      <span class="bar" style="background:${it.color}"></span><span class="t">${t}</span>
-      <span class="s">${esc(it.title)}<div class="src">${esc(it.src)}</div></span></a>`;
-  };
-  $("list").innerHTML = days.map(d=>{
-    const di = items.filter(it=>sameDay(it.s,d));
-    const head = span>1 ? `<h3>${sameDay(d,new Date())?"Today · ":""}${fmtD(d)}</h3>` : "";
-    return head + (di.length ? di.map(row).join("") : '<p class="muted">Nothing planned.</p>');
+  $("list").innerHTML = span===1 ? timeline(day, items) : days.map(d=>{
+    const di = items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
+    return `<h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}</h3>` +
+      (di.length ? di.map(listRow).join("") : '<p class="muted">Nothing planned.</p>');
   }).join("");
 }
 
-// ---- Done for reminders (tested: a repeating reminder keeps repeating; Apple makes the next one)
+function listRow(it){
+  const now = new Date();
+  const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
+  const past = !it.allDay && (it.e||it.s) < now ? "past" : "";
+  if (it.uid) return `<div class="row ${past}" style="--c:${it.c}"><span class="t">${t}</span>
+    <span class="s"><div class="n">⏰ ${esc(it.title)}</div><div class="src">${esc(it.src)}</div></span>${doneBtn(it.uid,it.dueRaw)}</div>`;
+  return `<a class="row ${past}" style="--c:${it.c}" href="${calshow(it.s)}"><span class="t">${t}</span>
+    <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)}</div></span></a>`;
+}
+
+function timeline(d, all){
+  const H = 64, now = new Date();
+  const di = all.filter(it=>sameDay(it.s,d));
+  const allDay = di.filter(it=>it.allDay), blocks = di.filter(it=>!it.allDay && !it.pin && it.e), pins = di.filter(it=>it.pin || (!it.allDay && !it.e));
+  let h0 = 7, h1 = 22;
+  di.filter(it=>!it.allDay).forEach(it=>{ h0 = Math.min(h0, it.s.getHours()); h1 = Math.max(h1, Math.ceil(((it.e||it.s).getHours()*60 + (it.e||it.s).getMinutes())/60)); });
+  if (sameDay(d,now)) { h0 = Math.min(h0, now.getHours()); h1 = Math.max(h1, now.getHours()+1); }
+  h1 = Math.min(h1, 24);
+  const y = t => ((t.getHours()-h0)*60 + t.getMinutes()) * H/60;
+  let html = allDay.length ? `<div class="allday">${allDay.map(a=>`<a class="pill" style="--c:${a.c}" href="${calshow(a.s)}">${esc(a.title)}</a>`).join("")}</div>` : "";
+  html += `<div class="tl" style="height:${(h1-h0)*H}px">`;
+  for (let h=h0; h<=h1; h++){
+    const lbl = h===24 ? "12 AM" : new Date(2000,0,1,h).toLocaleTimeString([], {hour:"numeric"});
+    html += `<div class="hr" style="top:${(h-h0)*H}px">${lbl}</div><div class="hl" style="top:${(h-h0)*H}px"></div>`;
+  }
+  // overlapping blocks side by side
+  blocks.sort((a,b)=>a.s-b.s || b.e-a.e);
+  const cols = []; let group = [], groupEnd = 0;
+  const flush = ()=>{ const n = Math.max(...group.map(g=>g.col))+1; group.forEach(g=>g.n=n); group=[]; };
+  blocks.forEach(b=>{
+    if (group.length && b.s >= groupEnd) { flush(); cols.length=0; }
+    let c = cols.findIndex(end=>end<=b.s); if (c<0){ c=cols.length; cols.push(b.e); } else cols[c]=b.e;
+    b.col=c; group.push(b); groupEnd = Math.max(groupEnd, +b.e);
+  });
+  if (group.length) flush();
+  blocks.forEach(b=>{
+    const top = y(b.s), hgt = Math.max(y(b.e)-top-3, 26);
+    const w = 100/b.n, cls = b.e < now ? "past" : (b.s<=now && now<b.e ? "nowb" : "");
+    html += `<a class="blk ${cls}" style="--c:${b.c};top:${top+1}px;height:${hgt}px;left:calc(${b.col*w}% + 4px);width:calc(${w}% - 8px)" href="${calshow(b.s)}">
+      <div class="n">${esc(b.title)}</div>${hgt>40?`<div class="tt">${fmtT(b.s)} – ${fmtT(b.e)}${b.src!=="Plan"?" · "+esc(b.src):""}</div>`:""}</a>`;
+  });
+  pins.sort((a,b)=>a.s-b.s).forEach((p,i,arr)=>{
+    const same = arr.slice(0,i).filter(q=>Math.abs(q.s-p.s)<20*60000).length; // stack pins that are close in time
+    const cls = p.s < now ? "past" : "";
+    const label = `<span class="lb">${fmtT(p.s)} · ${p.uid && !p.title.startsWith("🔁")?"⏰ ":""}${esc(p.title)}</span>`;
+    html += p.uid
+      ? `<div class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${doneBtn(p.uid,p.dueRaw)}</div>`
+      : `<a class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px;padding-right:10px" href="${calshow(p.s)}">${label}</a>`;
+  });
+  if (sameDay(d,now)) html += `<div class="nowl" style="top:${y(now)}px"><span>${fmtT(now)}</span></div>`;
+  html += `</div>`;
+  if (!di.length) html = '<p class="muted">Nothing planned.</p>' + html;
+  return html;
+}
+
+// ---------- Done (tested: a repeating reminder keeps repeating; Apple makes the next one)
 const doneLocal = new Set(JSON.parse(sessionStorage.getItem("tp_done")||"[]"));
 function doneBtn(uid, due){
   if (!uid) return "";
-  return doneLocal.has(uid+"|"+due) ? '<span class="src">✓ done, syncing</span>'
-                            : `<button type="button" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}">Done</button>`;
+  return doneLocal.has(uid+"|"+due) ? '<span class="ok">✓ done</span>'
+    : `<button type="button" class="done" style="--c:var(--rem)" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}">Done</button>`;
 }
 document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button[data-done]"); if (!b) return;
-  b.disabled = true; b.textContent = "…";
+  ev.preventDefault(); b.disabled = true; b.textContent = "…";
   try{
-    await svc("todo","update_item",{entity_id:REMINDERS, item:b.dataset.done, status:"completed"});
+    if (!DEMO) await svc("todo","update_item",{entity_id:REMINDERS, item:b.dataset.done, status:"completed"});
     doneLocal.add(b.dataset.key); sessionStorage.setItem("tp_done", JSON.stringify([...doneLocal]));
-    b.outerHTML = '<span class="src">✓ done, syncing</span>';
-  }catch(e){ b.disabled=false; b.textContent="Done"; alertBox(e.message); }
+    document.querySelectorAll(`button[data-key="${CSS.escape(b.dataset.key)}"]`).forEach(x=> x.outerHTML='<span class="ok">✓ done</span>');
+  }catch(e){ b.disabled=false; b.textContent="Done"; banner(esc(e.message),"err"); window.scrollTo(0,0); }
 });
-function alertBox(msg){ banner(esc(msg), "err"); window.scrollTo(0,0); }
 
-// ---- add with clash advice
-let pending = null;
+// ---------- Add to plan (same check as the Siri shortcut; HA decides, nothing moves without a tap)
+function openSheet(){ $("sheet").classList.add("open"); $("sheetBg").style.display="block"; setTimeout(()=>$("what").focus(),220); }
+function closeSheet(){ $("sheet").classList.remove("open"); $("sheetBg").style.display="none"; document.activeElement?.blur(); }
+$("fab").onclick = openSheet; $("sheetBg").onclick = closeSheet;
+
 $("addForm").addEventListener("submit", async ev=>{
   ev.preventDefault();
   const what = $("what").value.trim(), when = $("when").value.trim();
@@ -276,57 +376,70 @@ $("addForm").addEventListener("submit", async ev=>{
   const out = $("result"); out.innerHTML = '<p class="muted">Checking…</p>'; $("checkBtn").disabled = true;
   try{
     await svc("script","plan_check",{what, when_text:when, minutes});
-    const [st, text, startS, before, after] = await Promise.all(
-      ["input_text.plan_check_status","input_text.plan_check_text","input_text.plan_check_start","input_text.plan_check_before","input_text.plan_check_after"].map(state));
-    if (st==="error" || !parseHaLocal(startS)){ out.innerHTML = `<div class="banner err">${esc(text||"Could not read the time.")}</div>`; return; }
-    pending = {what, minutes};
-    const opts = [];
-    const lbl = s => { const d=parseHaLocal(s); const e=new Date(d.getTime()+minutes*60000); return `${sameDay(d,new Date())?"":fmtD(d)+" "}${fmtT(d)}–${fmtT(e)}`; };
-    if (st==="ok") opts.push({label:"✅ Add "+lbl(startS), start:startS, pri:true});
-    else{
-      if (before) opts.push({label:"Before: "+lbl(before), start:before, pri:true});
-      if (after)  opts.push({label:"After: "+lbl(after), start:after, pri:!before});
-      opts.push({label:"Keep "+lbl(startS)+" anyway", start:startS});
-    }
-    opts.push({label:"Skip", start:null});
-    out.innerHTML = `<div class="banner ${st==="ok"?"":"err"}">${esc(text)}</div><div class="choices">${
-      opts.map((o,i)=>`<button type="button" class="${o.pri?"pri":""}" data-i="${i}">${esc(o.label)}</button>`).join("")}</div>`;
-    out.querySelectorAll("button").forEach(b=> b.onclick = ()=> choose(opts[+b.dataset.i]));
+    const [st, text, opts] = await Promise.all(["input_text.plan_check_status","input_text.plan_check_text","sensor.plan_check_options"].map(state));
+    if (st==="error"){ out.innerHTML = `<div class="banner err">${esc(text||"Could not read the time.")}</div>`; return; }
+    const lines = String(opts||"").split("\n").map(s=>s.trim()).filter(Boolean);
+    if (!lines.length) lines.push("Skip");
+    out.innerHTML = `<div class="banner ${st==="ok"?"ok":"err"}" style="margin-top:12px">${esc(text)}</div><div class="choices">${
+      lines.map((l,i)=>`<button type="button" class="${i===0 && !/^skip/i.test(l)?"best":""}" data-i="${i}">${esc(l)}</button>`).join("")}</div>`;
+    out.querySelectorAll("button").forEach(b=> b.onclick = ()=> choose(lines[+b.dataset.i]));
   }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
   finally{ $("checkBtn").disabled = false; }
 });
 
-async function choose(o){
+async function choose(line){
   const out = $("result");
-  if (!o.start){ out.innerHTML = '<p class="muted">⏭ Not added.</p>'; return; }
-  out.innerHTML = '<p class="muted">Adding…</p>';
+  out.innerHTML = '<p class="muted">Saving…</p>';
   try{
-    await svc("script","plan_add",{what:pending.what, start:o.start, minutes:+pending.minutes});
+    await svc("script","plan_add",{pick:line});
     const last = await state("input_text.plan_add_last");
-    out.innerHTML = `<div class="banner">${esc(last || "✅ Added.")}</div>`;
-    $("what").value=""; $("when").value="";
-    const d = parseHaLocal(o.start); if (d){ day = startOfDay(d); }
-    setTimeout(loadDay, 4000); // iCloud feed needs a moment
+    const skipped = /^\W*skip/i.test(line);
+    out.innerHTML = `<div class="banner ${skipped?"":"ok"}" style="margin-top:12px">${esc(last || (skipped?"⏭ Not added.":"✅ Added."))}</div>`;
+    if (!skipped){
+      $("what").value=""; $("when").value="";
+      const s = await state("input_text.plan_check_start"); const d = parseHaLocal(s);
+      setTimeout(()=>{ closeSheet(); out.innerHTML=""; if (d && span===1) day = startOfDay(d); loadDay(); }, 1500);
+    }
   }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
 }
 
+// ---------- navigation + refresh
 $("prev").onclick = ()=>{ day = addDays(day,-span); loadDay(); };
 $("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
-document.querySelectorAll("[data-span]").forEach(b=> b.onclick = ()=>{ span=+b.dataset.span; localStorage.setItem("tp_span",span); loadDay(); });
 $("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
+document.querySelectorAll("[data-span]").forEach(b=> b.onclick = ()=>{ span=+b.dataset.span; localStorage.setItem("tp_span",span); loadDay(); });
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
-// refresh every 5 min while open (not while typing in the Add box)
 setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input")) loadDay(); }, 5*60*1000);
-// pull to refresh
-(function(){
+(function(){ // pull to refresh
   let y0=null, pulled=false; const tip=document.createElement("div");
-  tip.style.cssText="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 4px);text-align:center;color:var(--mute);font-size:13px;z-index:5;display:none";
+  tip.style.cssText="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);text-align:center;color:var(--mute);font-size:13px;z-index:9;display:none";
   document.body.appendChild(tip);
-  addEventListener("touchstart", e=>{ y0 = scrollY<=0 ? e.touches[0].clientY : null; pulled=false; }, {passive:true});
+  addEventListener("touchstart", e=>{ y0 = (scrollY<=0 && !$("sheet").classList.contains("open")) ? e.touches[0].clientY : null; pulled=false; }, {passive:true});
   addEventListener("touchmove", e=>{ if(y0===null) return; const d=e.touches[0].clientY-y0;
     if (d>15){ tip.style.display="block"; pulled = d>80; tip.textContent = pulled ? "↻ Release to refresh" : "↓ Pull to refresh"; } }, {passive:true});
   addEventListener("touchend", ()=>{ if(pulled){ tip.textContent="Refreshing…"; loadDay().finally(()=>{ tip.style.display="none"; }); } else tip.style.display="none"; y0=null; pulled=false; });
 })();
+
+// ---------- demo data (only with ?demo=1, for previews)
+function demoData(start){
+  const at = (dd,h,m)=>{ const x=addDays(start,dd); x.setHours(h,m,0,0); return x; };
+  const P="var(--plan)", Hm="var(--home)", F="var(--family)";
+  const events = [];
+  for (let i=0;i<7;i++){
+    events.push({title:"Job search", s:at(i,10,0), e:at(i,12,0), src:"Plan", c:P});
+    events.push({title:"Lunch", s:at(i,12,0), e:at(i,13,0), src:"Plan", c:P});
+    events.push({title:"Wardrobe: sand", s:at(i,13,45), e:at(i,15,30), src:"Plan", c:P});
+  }
+  events.push({title:"Garbage", s:at(0,18,0), e:at(0,18,2), src:"Home", c:Hm});
+  events.push({title:"Food bank", s:at(3,12,0), e:at(3,13,0), src:"Family", c:F});
+  events.push({title:"Parents' anniversary", s:at(6,0,0), allDay:true, src:"Home", c:Hm});
+  const rems = [
+    {title:"Pump aquarium water change", due:new Date(2026,9,15,13,0), dueRaw:"2026-10-15T13:00:00-05:00", uid:"d1"},
+    {title:"Call Bell about Crave", due:at(1,11,0), dueRaw:"x", uid:"d2"},
+  ];
+  return {events, rems};
+}
+
 loadDay();
 </script>
 </body>
