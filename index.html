@@ -304,6 +304,18 @@ $("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
 document.querySelectorAll("[data-span]").forEach(b=> b.onclick = ()=>{ span=+b.dataset.span; localStorage.setItem("tp_span",span); loadDay(); });
 $("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
+// refresh every 5 min while open (not while typing in the Add box)
+setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input")) loadDay(); }, 5*60*1000);
+// pull to refresh
+(function(){
+  let y0=null, pulled=false; const tip=document.createElement("div");
+  tip.style.cssText="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 4px);text-align:center;color:var(--mute);font-size:13px;z-index:5;display:none";
+  document.body.appendChild(tip);
+  addEventListener("touchstart", e=>{ y0 = scrollY<=0 ? e.touches[0].clientY : null; pulled=false; }, {passive:true});
+  addEventListener("touchmove", e=>{ if(y0===null) return; const d=e.touches[0].clientY-y0;
+    if (d>15){ tip.style.display="block"; pulled = d>80; tip.textContent = pulled ? "↻ Release to refresh" : "↓ Pull to refresh"; } }, {passive:true});
+  addEventListener("touchend", ()=>{ if(pulled){ tip.textContent="Refreshing…"; loadDay().finally(()=>{ tip.style.display="none"; }); } else tip.style.display="none"; y0=null; pulled=false; });
+})();
 loadDay();
 </script>
 </body>
