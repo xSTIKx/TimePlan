@@ -142,6 +142,14 @@ async function loadDay(){
   if (!KEY){ $("list").innerHTML=""; banner('No key yet. Open the link from <b>iCloud Drive → Time management → TimePlan link.txt</b> once.', "err"); return; }
 
   try{
+    const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+KEY}});
+    if (r.status===401){ $("list").innerHTML=""; banner("The app's key was refused by Home Assistant. Open the link in <b>TimePlan link.txt</b> again.", "err"); return; }
+  }catch(e){
+    $("list").innerHTML="";
+    banner("Can't reach Home Assistant.<br>1. Is <b>Tailscale</b> on?<br>2. Settings → Wi-Fi → (i) → turn off <b>Limit IP Address Tracking</b>.<br>3. In Tailscale, <b>Use Tailscale DNS</b> on. Then reload.", "err");
+    return;
+  }
+  try{
     const paused = await state("input_boolean.plan_paused");
     if (paused==="on"){
       const why = await state("input_text.plan_pause_reason");
