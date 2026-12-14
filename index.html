@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111214">
+<title>TimePlan</title>
+<style>
+  :root{--bg:#111214;--card:#1c1d21;--line:#2a2c31;--text:#eceef1;--mute:#9a9ea6;--acc:#7aa7ff;
+    --plan:#7aa7ff;--home:#5fc98a;--family:#e0a458;--rem:#d98ad6;--mar:#8a93a3;--warn:#ff7a6b;--ok:#5fc98a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px)}
+  header{position:sticky;top:0;background:var(--bg);z-index:2;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+  .row{display:flex;align-items:center;gap:8px}
+  h1{font-size:20px;margin:0;flex:1}
+  button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#0b1020;font-weight:600}
+  button:disabled{opacity:.5}
+  main{padding:12px 16px;max-width:640px;margin:0 auto}
+  .banner{background:#3a2a12;border:1px solid #6b4a1a;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .err{background:#3a1616;border-color:#6b2a2a}
+  section{margin-bottom:18px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
+  .item{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+  .item.now{border-color:var(--acc)}
+  .item.past{opacity:.55}
+  .bar{width:4px;align-self:stretch;border-radius:2px;flex:none}
+  .t{font-variant-numeric:tabular-nums;color:var(--mute);min-width:92px;font-size:14px}
+  .s{flex:1}
+  .src{font-size:12px;color:var(--mute)}
+  a{color:var(--acc)}
+  form{display:grid;gap:8px}
+  input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+  .grid2{display:grid;grid-template-columns:1fr 110px;gap:8px}
+  #result{margin-top:10px}
+  .choices{display:grid;gap:6px;margin-top:8px}
+  .muted{color:var(--mute);font-size:14px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:6px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <button id="prev" aria-label="Previous day">‹</button>
+    <h1 id="day">TimePlan</h1>
+    <button id="today">Today</button>
+    <button id="next" aria-label="Next day">›</button>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--plan)"></i>Plan</span>
+    <span><i class="dot" style="background:var(--home)"></i>Home</span>
+    <span><i class="dot" style="background:var(--family)"></i>Family</span>
+    <span><i class="dot" style="background:var(--rem)"></i>Reminder</span>
+    <span><i class="dot" style="background:var(--mar)"></i>Mariia work</span>
+  </div>
+</header>
+<main>
+  <div id="banners"></div>
+
+  <section>
+    <h2>Add to plan</h2>
+    <form id="addForm" autocomplete="off">
+      <input id="what" placeholder="What? e.g. Sand wardrobe" required>
+      <div class="grid2">
+        <input id="when" placeholder="When? e.g. tomorrow 1 PM" required>
+        <input id="mins" inputmode="numeric" placeholder="Min" value="30">
+      </div>
+      <button class="pri" id="checkBtn" type="submit">Check time</button>
+    </form>
+    <div id="result"></div>
+  </section>
+
+  <section id="overdueSec" hidden>
+    <h2>Still not done</h2>
+    <div id="overdue"></div>
+  </section>
+
+  <section>
+    <h2 id="listTitle">Day</h2>
+    <div id="list"><p class="muted">Loading…</p></div>
+    <p class="muted">To change or delete a plan item, tap it to open Calendar. Tick reminders in <a href="x-apple-reminderkit://">Reminders</a>.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+const HA = "https://homeassistant.tail8c8f58.ts.net";
+const CALS = [
+  {id:"calendar.time_management", src:"Plan",   color:"var(--plan)"},
+  {id:"calendar.home",            src:"Home",   color:"var(--home)"},
+  {id:"calendar.family",          src:"Family", color:"var(--family)"},
+  {id:"calendar.marias_schedule", src:"Mariia work", color:"var(--mar)", noRefresh:true},
+];
+const REMINDERS = "todo.reminders";
+
+// ---- key: from #k=..., kept in localStorage, removed from the address bar
+(function(){
+  const m = location.hash.match(/k=([^&]+)/);
+  if (m){ localStorage.setItem("tp_key", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname); }
+})();
+const KEY = localStorage.getItem("tp_key");
+
+const $ = id => document.getElementById(id);
+let day = startOfDay(new Date());
+
+function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+function fmtT(d){ return d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+function fmtD(d){ return d.toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}); }
+function pad(n){ return String(n).padStart(2,"0"); }
+function haLocal(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`; }
+function parseHaLocal(s){ // "yyyy-MM-dd HH:mm:ss" -> Date (device local = Winnipeg)
+  const m = s && s.match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); if(!m) return null;
+  return new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]);
+}
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function calshow(d){ return "calshow:" + Math.floor((d.getTime() - Date.UTC(2001,0,1))/1000); }
+
+async function api(path, opts={}){
+  const r = await fetch(HA + path, {...opts, headers:{"Authorization":"Bearer "+KEY, "Content-Type":"application/json", ...(opts.headers||{})}});
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText} (${path})`);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+const svc = (domain, service, data, ret) =>
+  api(`/api/services/${domain}/${service}${ret?"?return_response":""}`, {method:"POST", body:JSON.stringify(data||{})});
+const state = id => api(`/api/states/${id}`).then(s=>s.state).catch(()=> "");
+
+function banner(html, cls=""){ const b=document.createElement("div"); b.className="banner "+cls; b.innerHTML=html; $("banners").appendChild(b); }
+
+// ---- day view
+async function loadDay(){
+  $("banners").innerHTML="";
+  const isToday = sameDay(day, new Date());
+  $("day").textContent = isToday ? "Today" : fmtD(day);
+  $("listTitle").textContent = fmtD(day);
+  $("list").innerHTML = '<p class="muted">Loading…</p>';
+  if (!KEY){ $("list").innerHTML=""; banner('No key yet. Open the link from <b>iCloud Drive → Time management → TimePlan link.txt</b> once.', "err"); return; }
+
+  try{
+    const paused = await state("input_boolean.plan_paused");
+    if (paused==="on"){
+      const why = await state("input_text.plan_pause_reason");
+      banner(`⏸ Plan paused${why?` (${esc(why)})`:""}. Say <b>back</b> in Skip day to resume.`);
+    }
+  }catch(e){}
+
+  const start = day, end = addDays(day,1);
+  try{ await svc("homeassistant","update_entity",{entity_id:CALS.filter(c=>!c.noRefresh).map(c=>c.id)}); }catch(e){}
+
+  const items = [];
+  const results = await Promise.allSettled(CALS.map(c =>
+    api(`/api/calendars/${c.id}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`)
+      .then(evs => evs.map(e => ({...e, cal:c})))));
+  results.forEach((r,i)=>{
+    if (r.status==="fulfilled") r.value.forEach(e=>{
+      const allDay = !!e.start.date;
+      const s = allDay ? new Date(e.start.date+"T00:00:00") : new Date(e.start.dateTime);
+      const en = allDay ? null : new Date(e.end.dateTime);
+      items.push({title:e.summary, s, e:en, allDay, src:e.cal.src, color:e.cal.color, link:calshow(s)});
+    }); else banner(`Couldn't read ${esc(CALS[i].src)}: ${esc(r.reason.message)}`, "err");
+  });
+
+  const overdue = [];
+  try{
+    const res = await svc("todo","get_items",{entity_id:REMINDERS, status:"needs_action"}, true);
+    const list = (res.service_response||res)[REMINDERS]?.items || [];
+    const today0 = startOfDay(new Date());
+    list.forEach(it=>{
+      if (!it.due || !it.due.includes("T")) return;          // only reminders with a time
+      const due = new Date(it.due);
+      if (sameDay(due, day)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://"});
+      else if (due < today0){
+        overdue.push({title:it.summary, due});
+        if (day >= today0){ // shows again every day at the same time until ticked
+          const s = new Date(day); s.setHours(due.getHours(), due.getMinutes(), 0, 0);
+          items.push({title:"🔁 "+it.summary, s, e:null, src:"Reminder, not done since "+fmtD(due), color:"var(--rem)", link:"x-apple-reminderkit://"});
+        }
+      }
+    });
+  }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
+
+  // overdue box
+  $("overdueSec").hidden = !overdue.length;
+  $("overdue").innerHTML = overdue.sort((a,b)=>a.due-b.due).map(o=>
+    `<a class="item" href="x-apple-reminderkit://" style="text-decoration:none;color:inherit"><span class="bar" style="background:var(--rem)"></span>
+     <span class="t">${fmtT(o.due)}</span><span class="s">${esc(o.title)}<div class="src">since ${fmtD(o.due)}</div></span></a>`).join("");
+
+  // list
+  items.sort((a,b)=> (b.allDay-a.allDay) || (a.s-b.s));
+  const now = new Date();
+  $("list").innerHTML = items.length ? items.map(it=>{
+    const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
+    const cls = (!it.allDay && it.e && it.s<=now && now<it.e) ? "now" : ((!it.allDay && (it.e||it.s) < now) ? "past" : "");
+    return `<a class="item ${cls}" href="${it.link}" style="text-decoration:none;color:inherit">
+      <span class="bar" style="background:${it.color}"></span><span class="t">${t}</span>
+      <span class="s">${esc(it.title)}<div class="src">${esc(it.src)}</div></span></a>`;
+  }).join("") : '<p class="muted">Nothing planned.</p>';
+}
+
+// ---- add with clash advice
+let pending = null;
+$("addForm").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const what = $("what").value.trim(), when = $("when").value.trim();
+  const minutes = String(parseInt($("mins").value,10) || 30);
+  const out = $("result"); out.innerHTML = '<p class="muted">Checking…</p>'; $("checkBtn").disabled = true;
+  try{
+    await svc("script","plan_check",{what, when_text:when, minutes});
+    const [st, text, startS, before, after] = await Promise.all(
+      ["input_text.plan_check_status","input_text.plan_check_text","input_text.plan_check_start","input_text.plan_check_before","input_text.plan_check_after"].map(state));
+    if (st==="error" || !parseHaLocal(startS)){ out.innerHTML = `<div class="banner err">${esc(text||"Could not read the time.")}</div>`; return; }
+    pending = {what, minutes};
+    const opts = [];
+    const lbl = s => { const d=parseHaLocal(s); const e=new Date(d.getTime()+minutes*60000); return `${sameDay(d,new Date())?"":fmtD(d)+" "}${fmtT(d)}–${fmtT(e)}`; };
+    if (st==="ok") opts.push({label:"✅ Add "+lbl(startS), start:startS, pri:true});
+    else{
+      if (before) opts.push({label:"Before: "+lbl(before), start:before, pri:true});
+      if (after)  opts.push({label:"After: "+lbl(after), start:after, pri:!before});
+      opts.push({label:"Keep "+lbl(startS)+" anyway", start:startS});
+    }
+    opts.push({label:"Skip", start:null});
+    out.innerHTML = `<div class="banner ${st==="ok"?"":"err"}">${esc(text)}</div><div class="choices">${
+      opts.map((o,i)=>`<button type="button" class="${o.pri?"pri":""}" data-i="${i}">${esc(o.label)}</button>`).join("")}</div>`;
+    out.querySelectorAll("button").forEach(b=> b.onclick = ()=> choose(opts[+b.dataset.i]));
+  }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  finally{ $("checkBtn").disabled = false; }
+});
+
+async function choose(o){
+  const out = $("result");
+  if (!o.start){ out.innerHTML = '<p class="muted">⏭ Not added.</p>'; return; }
+  out.innerHTML = '<p class="muted">Adding…</p>';
+  try{
+    await svc("script","plan_add",{what:pending.what, start:o.start, minutes:+pending.minutes});
+    const last = await state("input_text.plan_add_last");
+    out.innerHTML = `<div class="banner">${esc(last || "✅ Added.")}</div>`;
+    $("what").value=""; $("when").value="";
+    const d = parseHaLocal(o.start); if (d){ day = startOfDay(d); }
+    setTimeout(loadDay, 4000); // iCloud feed needs a moment
+  }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+}
+
+$("prev").onclick = ()=>{ day = addDays(day,-1); loadDay(); };
+$("next").onclick = ()=>{ day = addDays(day, 1); loadDay(); };
+$("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
+loadDay();
+</script>
+</body>
+</html>
