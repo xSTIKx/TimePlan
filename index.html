@@ -19,6 +19,8 @@
   button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
   button.pri{background:var(--acc);border-color:var(--acc);color:#0b1020;font-weight:600}
   button:disabled{opacity:.5}
+  button.on{border-color:var(--acc);color:var(--acc)}
+  h3{font-size:15px;margin:14px 0 6px}
   main{padding:12px 16px;max-width:640px;margin:0 auto}
   .banner{background:#3a2a12;border:1px solid #6b4a1a;border-radius:10px;padding:10px 12px;margin-bottom:12px}
   .err{background:#3a1616;border-color:#6b2a2a}
@@ -49,6 +51,12 @@
     <h1 id="day">TimePlan</h1>
     <button id="today">Today</button>
     <button id="next" aria-label="Next day">›</button>
+  </div>
+  <div class="row" style="margin-top:8px" id="spanRow">
+    <span class="muted">Show</span>
+    <button type="button" data-span="1">1 day</button>
+    <button type="button" data-span="3">3 days</button>
+    <button type="button" data-span="7">Week</button>
   </div>
   <div class="legend">
     <span><i class="dot" style="background:var(--plan)"></i>Plan</span>
@@ -106,6 +114,7 @@ let KEY = localStorage.getItem("tp_key");
 
 const $ = id => document.getElementById(id);
 let day = startOfDay(new Date());
+let span = +(localStorage.getItem("tp_span")||1);
 
 function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
@@ -136,8 +145,10 @@ function banner(html, cls=""){ const b=document.createElement("div"); b.classNam
 async function loadDay(){
   $("banners").innerHTML="";
   const isToday = sameDay(day, new Date());
-  $("day").textContent = isToday ? "Today" : fmtD(day);
-  $("listTitle").textContent = fmtD(day);
+  $("day").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : (isToday ? "Today" : fmtD(day));
+  $("listTitle").textContent = span>1 ? "Days" : fmtD(day);
+  document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
+  const days = Array.from({length:span}, (_,i)=>addDays(day,i));
   $("list").innerHTML = '<p class="muted">Loading…</p>';
   if (!KEY){
     $("list").innerHTML="";
@@ -167,7 +178,7 @@ async function loadDay(){
     }
   }catch(e){}
 
-  const start = day, end = addDays(day,1);
+  const start = day, end = addDays(day,span);
   try{ await svc("homeassistant","update_entity",{entity_id:CALS.filter(c=>!c.noRefresh).map(c=>c.id)}); }catch(e){}
 
   const items = [];
@@ -191,14 +202,14 @@ async function loadDay(){
     list.forEach(it=>{
       if (!it.due || !it.due.includes("T")) return;          // only reminders with a time
       const due = parseHaLocal(it.due); // HA wall-clock time (Winnipeg); ignore the offset, some sources still use the old -06:00 rule
-      if (sameDay(due, day)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
-      else if (due < today0){
-        overdue.push({title:it.summary, due, uid:it.uid, dueRaw:it.due});
-        if (day >= today0){ // shows again every day at the same time until ticked
-          const s = new Date(day); s.setHours(due.getHours(), due.getMinutes(), 0, 0);
+      if (due < today0) overdue.push({title:it.summary, due, uid:it.uid, dueRaw:it.due});
+      days.forEach(d=>{
+        if (sameDay(due, d)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
+        else if (due < today0 && d >= today0){ // shows again every day at the same time until ticked
+          const s = new Date(d); s.setHours(due.getHours(), due.getMinutes(), 0, 0);
           items.push({title:"🔁 "+it.summary, s, e:null, src:"Reminder, not done since "+fmtD(due), color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
         }
-      }
+      });
     });
   }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
 
@@ -211,7 +222,7 @@ async function loadDay(){
   // list
   items.sort((a,b)=> (b.allDay-a.allDay) || (a.s-b.s));
   const now = new Date();
-  $("list").innerHTML = items.length ? items.map(it=>{
+  const row = it=>{
     const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
     const cls = (!it.allDay && it.e && it.s<=now && now<it.e) ? "now" : ((!it.allDay && (it.e||it.s) < now) ? "past" : "");
     if (it.uid) return `<div class="item ${cls}"><span class="bar" style="background:${it.color}"></span><span class="t">${t}</span>
@@ -219,7 +230,12 @@ async function loadDay(){
     return `<a class="item ${cls}" href="${it.link}" style="text-decoration:none;color:inherit">
       <span class="bar" style="background:${it.color}"></span><span class="t">${t}</span>
       <span class="s">${esc(it.title)}<div class="src">${esc(it.src)}</div></span></a>`;
-  }).join("") : '<p class="muted">Nothing planned.</p>';
+  };
+  $("list").innerHTML = days.map(d=>{
+    const di = items.filter(it=>sameDay(it.s,d));
+    const head = span>1 ? `<h3>${sameDay(d,new Date())?"Today · ":""}${fmtD(d)}</h3>` : "";
+    return head + (di.length ? di.map(row).join("") : '<p class="muted">Nothing planned.</p>');
+  }).join("");
 }
 
 // ---- Done for reminders (tested: a repeating reminder keeps repeating; Apple makes the next one)
@@ -283,8 +299,9 @@ async function choose(o){
   }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
 }
 
-$("prev").onclick = ()=>{ day = addDays(day,-1); loadDay(); };
-$("next").onclick = ()=>{ day = addDays(day, 1); loadDay(); };
+$("prev").onclick = ()=>{ day = addDays(day,-span); loadDay(); };
+$("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
+document.querySelectorAll("[data-span]").forEach(b=> b.onclick = ()=>{ span=+b.dataset.span; localStorage.setItem("tp_span",span); loadDay(); });
 $("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
 loadDay();
