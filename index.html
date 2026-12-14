@@ -63,7 +63,6 @@
     <span><i class="dot" style="background:var(--home)"></i>Home</span>
     <span><i class="dot" style="background:var(--family)"></i>Family</span>
     <span><i class="dot" style="background:var(--rem)"></i>Reminder</span>
-    <span><i class="dot" style="background:var(--mar)"></i>Mariia work</span>
   </div>
 </header>
 <main>
@@ -96,7 +95,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-14.6";
+const VERSION = "2026-12-14.7";
 // self-update: GitHub Pages caches ~10 min, and Home Screen apps keep old copies; check for a newer file and reload
 (async function(){
   try{
@@ -113,7 +112,6 @@ const CALS = [
   {id:"calendar.time_management", src:"Plan",   color:"var(--plan)"},
   {id:"calendar.home",            src:"Home",   color:"var(--home)"},
   {id:"calendar.family",          src:"Family", color:"var(--family)"},
-  {id:"calendar.marias_schedule", src:"Mariia work", color:"var(--mar)", noRefresh:true},
 ];
 const REMINDERS = "todo.reminders";
 
