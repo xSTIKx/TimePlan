@@ -82,7 +82,7 @@
   <section>
     <h2 id="listTitle">Day</h2>
     <div id="list"><p class="muted">Loading…</p></div>
-    <p class="muted">To change or delete a plan item, tap it to open Calendar. Tick reminders in <a href="x-apple-reminderkit://">Reminders</a>.</p>
+    <p class="muted">To change or delete a plan item, tap it to open Calendar. Ticks reach your iPhone when the HA app syncs.</p>
   </section>
 </main>
 
@@ -173,12 +173,12 @@ async function loadDay(){
     list.forEach(it=>{
       if (!it.due || !it.due.includes("T")) return;          // only reminders with a time
       const due = new Date(it.due);
-      if (sameDay(due, day)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://"});
+      if (sameDay(due, day)) items.push({title:"⏰ "+it.summary, s:due, e:null, src:"Reminder", color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
       else if (due < today0){
-        overdue.push({title:it.summary, due});
+        overdue.push({title:it.summary, due, uid:it.uid, due:it.due});
         if (day >= today0){ // shows again every day at the same time until ticked
           const s = new Date(day); s.setHours(due.getHours(), due.getMinutes(), 0, 0);
-          items.push({title:"🔁 "+it.summary, s, e:null, src:"Reminder, not done since "+fmtD(due), color:"var(--rem)", link:"x-apple-reminderkit://"});
+          items.push({title:"🔁 "+it.summary, s, e:null, src:"Reminder, not done since "+fmtD(due), color:"var(--rem)", link:"x-apple-reminderkit://", uid:it.uid, due:it.due});
         }
       }
     });
@@ -187,8 +187,8 @@ async function loadDay(){
   // overdue box
   $("overdueSec").hidden = !overdue.length;
   $("overdue").innerHTML = overdue.sort((a,b)=>a.due-b.due).map(o=>
-    `<a class="item" href="x-apple-reminderkit://" style="text-decoration:none;color:inherit"><span class="bar" style="background:var(--rem)"></span>
-     <span class="t">${fmtT(o.due)}</span><span class="s">${esc(o.title)}<div class="src">since ${fmtD(o.due)}</div></span></a>`).join("");
+    `<div class="item"><span class="bar" style="background:var(--rem)"></span>
+     <span class="t">${fmtT(o.due)}</span><span class="s">${esc(o.title)}<div class="src">since ${fmtD(o.due)}</div></span>${doneBtn(o.uid, o.dueRaw)}</div>`).join("");
 
   // list
   items.sort((a,b)=> (b.allDay-a.allDay) || (a.s-b.s));
@@ -196,11 +196,31 @@ async function loadDay(){
   $("list").innerHTML = items.length ? items.map(it=>{
     const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
     const cls = (!it.allDay && it.e && it.s<=now && now<it.e) ? "now" : ((!it.allDay && (it.e||it.s) < now) ? "past" : "");
+    if (it.uid) return `<div class="item ${cls}"><span class="bar" style="background:${it.color}"></span><span class="t">${t}</span>
+      <span class="s">${esc(it.title)}<div class="src">${esc(it.src)}</div></span>${doneBtn(it.uid, it.due)}</div>`;
     return `<a class="item ${cls}" href="${it.link}" style="text-decoration:none;color:inherit">
       <span class="bar" style="background:${it.color}"></span><span class="t">${t}</span>
       <span class="s">${esc(it.title)}<div class="src">${esc(it.src)}</div></span></a>`;
   }).join("") : '<p class="muted">Nothing planned.</p>';
 }
+
+// ---- Done for reminders (tested: a repeating reminder keeps repeating; Apple makes the next one)
+const doneLocal = new Set(JSON.parse(sessionStorage.getItem("tp_done")||"[]"));
+function doneBtn(uid, due){
+  if (!uid) return "";
+  return doneLocal.has(uid+"|"+due) ? '<span class="src">✓ done, syncing</span>'
+                            : `<button type="button" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}">Done</button>`;
+}
+document.addEventListener("click", async ev=>{
+  const b = ev.target.closest("button[data-done]"); if (!b) return;
+  b.disabled = true; b.textContent = "…";
+  try{
+    await svc("todo","update_item",{entity_id:REMINDERS, item:b.dataset.done, status:"completed"});
+    doneLocal.add(b.dataset.key); sessionStorage.setItem("tp_done", JSON.stringify([...doneLocal]));
+    b.outerHTML = '<span class="src">✓ done, syncing</span>';
+  }catch(e){ b.disabled=false; b.textContent="Done"; alertBox(e.message); }
+});
+function alertBox(msg){ banner(esc(msg), "err"); window.scrollTo(0,0); }
 
 // ---- add with clash advice
 let pending = null;
