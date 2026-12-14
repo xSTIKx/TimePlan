@@ -156,7 +156,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-14.11";
+const VERSION = "2026-12-14.12";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -322,7 +322,7 @@ async function loadDay(){
       res.forEach(r=>{ if (r.status==="fulfilled") r.value.forEach(e=>{
         if (e.start.date) return;
         const it = {title:e.summary, s:parseHaLocal(e.start.dateTime), e:parseHaLocal(e.end.dateTime), src:e.cal.src, c:e.cal.c};
-        if (it.s < today0 && !isDone(it)) carry.push(it);
+        if (it.s < today0 && !isDone(it) && !marks.has("skip: "+markKey(it))) carry.push(it);
       }); });
       carry.sort((a,b)=>a.s-b.s);
     }
@@ -331,7 +331,8 @@ async function loadDay(){
   $("overdueSec").hidden = !overdue.length && !carry.length;
   $("overdue").innerHTML = carry.map(it=>
     `<div class="row" style="--c:${it.c}"><span class="t">${fmtT(it.s)}</span>
-     <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)} · not done on ${fmtD(it.s)}</div></span>${chk(it)}</div>`).join("") +
+     <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)} · not done on ${fmtD(it.s)}</div></span>
+     <button type="button" class="chk" style="--c:var(--mute);color:var(--mute)" data-skip="${esc("skip: "+markKey(it))}" aria-label="Not needed">✕</button>${chk(it)}</div>`).join("") +
    overdue.map(o=>
     `<div class="row" style="--c:var(--rem)"><span class="t">${fmtT(o.due)}</span>
      <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:(()=>{const x=new Date(today0); x.setHours(o.due.getHours(),o.due.getMinutes(),0,0); return x;})(), c:"var(--rem)"})}</div>`).join("");
@@ -421,6 +422,12 @@ document.addEventListener("click", async ev=>{
     }
     loadDay();
   }catch(e){ b.disabled=false; banner(esc(e.message),"err"); window.scrollTo(0,0); }
+}, true);
+document.addEventListener("click", async ev=>{
+  const b = ev.target.closest("button[data-skip]"); if (!b) return;
+  ev.preventDefault(); b.disabled = true;
+  try{ if(!DEMO) await svc("todo","add_item",{entity_id:DONE_LIST, item:b.dataset.skip, description:"✕ not needed (TimePlan)"}); marks.set(b.dataset.skip, b.dataset.skip); loadDay(); }
+  catch(e){ b.disabled=false; banner(esc(e.message),"err"); }
 }, true);
 function doneBtn(uid, due, it){
   if (it && marks.has(markKey(it))) return chk(it);
