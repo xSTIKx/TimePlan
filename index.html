@@ -54,6 +54,15 @@
   .row.past{opacity:.45}
   .done{border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);padding:6px 12px;font-size:13px;flex:none}
   .ok{color:var(--home);font-size:12px;flex:none}
+  .chk{width:30px;height:30px;border-radius:50%;padding:0;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);color:transparent;
+    display:grid;place-items:center;font-size:15px;font-weight:700;background:transparent}
+  .chk.on{border-color:var(--home);color:var(--home);background:color-mix(in srgb,var(--home) 15%,transparent)}
+  .blk .chk{position:absolute;top:6px;right:6px;width:26px;height:26px;font-size:13px}
+  .blk .n{padding-right:30px}
+  .pin .chk{width:22px;height:22px;font-size:12px;margin-left:2px}
+  .checked{opacity:.5}
+  .checked .n,.checked .lb{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--c) 60%,transparent)}
+  .miss{font-size:11px;color:var(--warn);opacity:.85}
 
   /* timeline */
   .allday{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
@@ -147,7 +156,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-14.9";
+const VERSION = "2026-12-14.10";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -169,6 +178,8 @@ const CALS = [
   {id:"calendar.family",          src:"Family", c:"var(--family)"},
 ];
 const REMINDERS = "todo.reminders";
+const DONE_LIST = "todo.timeplan_done";   // HA-only list of check marks; Reminders and calendars are never changed by a ✓
+let marks = new Map();                    // key -> uid
 
 (function(){
   const m = location.hash.match(/k=([^&]+)/);
@@ -191,6 +202,11 @@ function parseHaLocal(s){ // HA wall-clock time (Winnipeg); the offset is ignore
   return new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]);
 }
 function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function hm(d){ return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+function markKey(it){ return `${ymd(it.s)} ${it.allDay?"all day":hm(it.s)} | ${it.uid||it.fromMark?"⏰ ":""}${it.title.replace(/^🔁\s*/,"")}`; }
+function parseMark(k){ const m = k.match(/^(\d{4})-(\d\d)-(\d\d) (all day|(\d\d):(\d\d)) \| (.*)$/); if(!m) return null;
+  return {s:new Date(+m[1],m[2]-1,+m[3],m[5]?+m[5]:0,m[6]?+m[6]:0), allDay:!m[5], title:m[7]}; }
 function calshow(d){ return "calshow:" + Math.floor((d.getTime() - Date.UTC(2001,0,1))/1000); }
 
 async function api(path, opts={}){
@@ -225,6 +241,10 @@ async function fetchAll(start, end){
     rems = ((r.service_response||r)[REMINDERS]?.items || []).filter(it=>it.due && it.due.includes("T"))
       .map(it=>({title:it.summary, due:parseHaLocal(it.due), dueRaw:it.due, uid:it.uid}));
   }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
+  try{
+    const r = await svc("todo","get_items",{entity_id:DONE_LIST}, true);
+    marks = new Map(((r.service_response||r)[DONE_LIST]?.items || []).map(it=>[it.summary, it.uid]));
+  }catch(e){ banner(`Couldn't read check marks: ${esc(e.message)}`, "err"); }
   return {events, rems};
 }
 
@@ -280,10 +300,22 @@ async function loadDay(){
     }
   }));
 
+  const shown = new Set(items.map(markKey));
+  marks.forEach((uid,k)=>{
+    const m = parseMark(k); if (!m || !k.includes("| ⏰ ")) return;
+    if (!days.some(d=>sameDay(d,m.s)) || shown.has(k)) return;
+    items.push({title:m.title.replace(/^⏰ /,""), s:m.s, pin:true, c:"var(--rem)", src:"Reminder", fromMark:true});
+  });
+  if (span===1){
+    const di = items.filter(it=>sameDay(it.s,day));
+    const n = di.filter(it=>marks.has(markKey(it))).length;
+    if (di.length) $("sub").textContent = `${fmtLong(day)} · ${n} of ${di.length} done`;
+  }
+
   $("overdueSec").hidden = !overdue.length;
   $("overdue").innerHTML = overdue.map(o=>
     `<div class="row" style="--c:var(--rem)"><span class="t">${fmtT(o.due)}</span>
-     <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw)}</div>`).join("");
+     <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:(()=>{const x=new Date(today0); x.setHours(o.due.getHours(),o.due.getMinutes(),0,0); return x;})(), c:"var(--rem)"})}</div>`).join("");
 
   $("list").innerHTML = span===1 ? timeline(day, items) : days.map(d=>{
     const di = items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
@@ -292,14 +324,18 @@ async function loadDay(){
   }).join("");
 }
 
+function isDone(it){ return marks.has(markKey(it)); }
+function missTag(it){ return !isDone(it) && !it.uid && (it.allDay ? startOfDay(it.s) < startOfDay(new Date()) : (it.e||it.s) < new Date()) ? ' <span class="miss">· not done</span>' : ""; }
 function listRow(it){
   const now = new Date();
   const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
-  const past = !it.allDay && (it.e||it.s) < now ? "past" : "";
-  if (it.uid) return `<div class="row ${past}" style="--c:${it.c}"><span class="t">${t}</span>
-    <span class="s"><div class="n">${it.title.startsWith("🔁")?"":"⏰ "}${esc(it.title)}</div><div class="src">${esc(it.src)}</div></span>${doneBtn(it.uid,it.dueRaw)}</div>`;
-  return `<a class="row ${past}" style="--c:${it.c}" href="${calshow(it.s)}"><span class="t">${t}</span>
-    <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)}</div></span></a>`;
+  const st = isDone(it) ? "checked" : (!it.allDay && (it.e||it.s) < now ? "past" : "");
+  if (it.uid) return `<div class="row ${st}" style="--c:${it.c}"><span class="t">${t}</span>
+    <span class="s"><div class="n">${it.title.startsWith("🔁")?"":"⏰ "}${esc(it.title)}</div><div class="src">${esc(it.src)}</div></span>${doneBtn(it.uid,it.dueRaw,it)}</div>`;
+  if (it.fromMark) return `<div class="row checked" style="--c:${it.c}"><span class="t">${t}</span>
+    <span class="s"><div class="n">⏰ ${esc(it.title)}</div><div class="src">Reminder</div></span>${chk(it)}</div>`;
+  return `<a class="row ${st}" style="--c:${it.c}" href="${calshow(it.s)}"><span class="t">${t}</span>
+    <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)}${missTag(it)}</div></span>${chk(it)}</a>`;
 }
 
 function timeline(d, all){
@@ -311,7 +347,7 @@ function timeline(d, all){
   if (sameDay(d,now)) { h0 = Math.min(h0, now.getHours()); h1 = Math.max(h1, now.getHours()+1); }
   h1 = Math.min(h1, 24);
   const y = t => ((t.getHours()-h0)*60 + t.getMinutes()) * H/60;
-  let html = allDay.length ? `<div class="allday">${allDay.map(a=>`<a class="pill" style="--c:${a.c}" href="${calshow(a.s)}">${esc(a.title)}</a>`).join("")}</div>` : "";
+  let html = allDay.length ? `<div class="allday">${allDay.map(a=>`<a class="pill ${isDone(a)?"checked":""}" style="--c:${a.c};display:inline-flex;align-items:center;gap:6px;padding-right:4px" href="${calshow(a.s)}"><span class="lb">${esc(a.title)}</span>${chk(a)}</a>`).join("")}</div>` : "";
   html += `<div class="tl" style="height:${(h1-h0)*H}px">`;
   for (let h=h0; h<=h1; h++){
     const lbl = h===24 ? "12 AM" : new Date(2000,0,1,h).toLocaleTimeString([], {hour:"numeric"});
@@ -329,17 +365,18 @@ function timeline(d, all){
   if (group.length) flush();
   blocks.forEach(b=>{
     const top = y(b.s), hgt = Math.max(y(b.e)-top-3, 26);
-    const w = 100/b.n, cls = b.e < now ? "past" : (b.s<=now && now<b.e ? "nowb" : "");
+    const w = 100/b.n, cls = isDone(b) ? "checked" : (b.e < now ? "past" : (b.s<=now && now<b.e ? "nowb" : ""));
     html += `<a class="blk ${cls}" style="--c:${b.c};top:${top+1}px;height:${hgt}px;left:calc(${b.col*w}% + 4px);width:calc(${w}% - 8px)" href="${calshow(b.s)}">
-      <div class="n">${esc(b.title)}</div>${hgt>40?`<div class="tt">${fmtT(b.s)} – ${fmtT(b.e)}${b.src!=="Plan"?" · "+esc(b.src):""}</div>`:""}</a>`;
+      <div class="n">${esc(b.title)}</div>${hgt>40?`<div class="tt">${fmtT(b.s)} – ${fmtT(b.e)}${b.src!=="Plan"?" · "+esc(b.src):""}${missTag(b)}</div>`:""}${chk(b)}</a>`;
   });
   pins.sort((a,b)=>a.s-b.s).forEach((p,i,arr)=>{
     const same = arr.slice(0,i).filter(q=>Math.abs(q.s-p.s)<20*60000).length; // stack pins that are close in time
-    const cls = p.s < now ? "past" : "";
+    const cls = isDone(p) ? "checked" : (p.s < now ? "past" : "");
     const label = `<span class="lb">${fmtT(p.s)} · ${p.uid && !p.title.startsWith("🔁")?"⏰ ":""}${esc(p.title)}</span>`;
     html += p.uid
-      ? `<div class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${doneBtn(p.uid,p.dueRaw)}</div>`
-      : `<a class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px;padding-right:10px" href="${calshow(p.s)}">${label}</a>`;
+      ? `<div class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${doneBtn(p.uid,p.dueRaw,p)}</div>`
+      : p.fromMark ? `<div class="pin checked" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${chk(p)}</div>`
+      : `<a class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px;padding-right:4px" href="${calshow(p.s)}">${label}${chk(p)}</a>`;
   });
   if (sameDay(d,now)) html += `<div class="nowl" style="top:${y(now)}px"><span>${fmtT(now)}</span></div>`;
   html += `</div>`;
@@ -349,16 +386,35 @@ function timeline(d, all){
 
 // ---------- Done (tested: a repeating reminder keeps repeating; Apple makes the next one)
 const doneLocal = new Set(JSON.parse(sessionStorage.getItem("tp_done")||"[]"));
-function doneBtn(uid, due){
+function chk(it){
+  const k = markKey(it), on = marks.has(k);
+  return `<button type="button" class="chk ${on?"on":""}" style="--c:${it.c}" data-mk="${esc(k)}" aria-label="${on?"Undo":"Mark done"}">✓</button>`;
+}
+document.addEventListener("click", async ev=>{
+  const b = ev.target.closest("button[data-mk]"); if (!b) return;
+  ev.preventDefault(); ev.stopPropagation(); if (b.disabled) return; b.disabled = true;
+  const k = b.dataset.mk;
+  try{
+    if (marks.has(k)){ if(!DEMO) await svc("todo","remove_item",{entity_id:DONE_LIST, item:marks.get(k)}); marks.delete(k); }
+    else{
+      if(!DEMO) await svc("todo","add_item",{entity_id:DONE_LIST, item:k, description:"✓ from TimePlan"});
+      marks.set(k, k); // real uid comes with the next refresh; summary also works for removing
+    }
+    loadDay();
+  }catch(e){ b.disabled=false; banner(esc(e.message),"err"); window.scrollTo(0,0); }
+}, true);
+function doneBtn(uid, due, it){
+  if (it && marks.has(markKey(it))) return chk(it);
   if (!uid) return "";
   return doneLocal.has(uid+"|"+due) ? '<span class="ok">✓ done</span>'
-    : `<button type="button" class="done" style="--c:var(--rem)" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}">Done</button>`;
+    : `<button type="button" class="done" style="--c:var(--rem)" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}" ${it?`data-mk2="${esc(markKey(it))}"`:""}>Done</button>`;
 }
 document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button[data-done]"); if (!b) return;
   ev.preventDefault(); b.disabled = true; b.textContent = "…";
   try{
     if (!DEMO) await svc("todo","update_item",{entity_id:REMINDERS, item:b.dataset.done, status:"completed"});
+    if (b.dataset.mk2){ try{ if(!DEMO) await svc("todo","add_item",{entity_id:DONE_LIST, item:b.dataset.mk2, description:"✓ reminder from TimePlan"}); marks.set(b.dataset.mk2, b.dataset.mk2); }catch(e){} }
     doneLocal.add(b.dataset.key); sessionStorage.setItem("tp_done", JSON.stringify([...doneLocal]));
     document.querySelectorAll(`button[data-key="${CSS.escape(b.dataset.key)}"]`).forEach(x=> x.outerHTML='<span class="ok">✓ done</span>');
   }catch(e){ b.disabled=false; b.textContent="Done"; banner(esc(e.message),"err"); window.scrollTo(0,0); }
@@ -437,6 +493,7 @@ function demoData(start){
     {title:"Pump aquarium water change", due:new Date(2026,9,15,13,0), dueRaw:"2026-10-15T13:00:00-05:00", uid:"d1"},
     {title:"Call Bell about Crave", due:at(1,11,0), dueRaw:"x", uid:"d2"},
   ];
+  marks = new Map([[`${ymd(start)} 10:00 | Job search`,"x"]]);
   return {events, rems};
 }
 
