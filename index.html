@@ -194,7 +194,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-15.1";
+const VERSION = "2026-12-15.2";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -223,7 +223,78 @@ let marks = new Map();                    // key -> uid
   const m = location.hash.match(/k=([^&]+)/);
   if (m){ localStorage.setItem("tp_key", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname); }
 })();
-let KEY = localStorage.getItem("tp_key") || (DEMO ? "demo" : null);
+let KEY = localStorage.getItem("tp_key") || (DEMO ? "demo" : null); // old long-lived key (still works)
+
+// ---------- Home Assistant login (Dec 15, 2026): each phone logs in with its HA user; HA keeps it logged in.
+const CLIENT = location.origin + location.pathname.replace(/index\.html$/, "");
+let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem("tp_auth") || "null"); } catch(e){}
+function saveAuth(a){ AUTH = a; a ? localStorage.setItem("tp_auth", JSON.stringify(a)) : localStorage.removeItem("tp_auth"); }
+function haLogin(){
+  const st = Math.random().toString(36).slice(2); sessionStorage.setItem("tp_state", st);
+  location.href = HA + "/auth/authorize?response_type=code&client_id=" + encodeURIComponent(CLIENT) + "&redirect_uri=" + encodeURIComponent(CLIENT) + "&state=" + st;
+}
+async function tokenReq(body){
+  const r = await fetch(HA + "/auth/token", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:new URLSearchParams({client_id:CLIENT, ...body})});
+  if (!r.ok){ const e = new Error("Login " + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+async function getToken(){
+  if (KEY) return KEY;
+  if (!AUTH) return null;
+  if (AUTH.exp > Date.now() + 60000) return AUTH.access;
+  try {
+    const j = await tokenReq({grant_type:"refresh_token", refresh_token:AUTH.refresh});
+    saveAuth({...AUTH, access:j.access_token, exp:Date.now() + j.expires_in*1000});
+    return AUTH.access;
+  } catch(e){ if (e.status === 400 || e.status === 401 || e.status === 403) saveAuth(null); throw e; }
+}
+const authReady = (async ()=>{
+  const q = new URLSearchParams(location.search), code = q.get("code");
+  if (!code) return;
+  history.replaceState(null, "", location.pathname);
+  if (q.get("state") !== sessionStorage.getItem("tp_state")) return;
+  const j = await tokenReq({grant_type:"authorization_code", code});
+  saveAuth({access:j.access_token, refresh:j.refresh_token, exp:Date.now() + j.expires_in*1000});
+})().catch(e=>console.error(e));
+// Websocket call (for the Devices list): HA keeps the list of logins per user.
+async function haWs(msgs){
+  const tok = await getToken();
+  return new Promise((res, rej)=>{
+    const ws = new WebSocket(HA.replace(/^http/, "ws") + "/api/websocket"); let n = 0; const out = [];
+    const t = setTimeout(()=>{ ws.close(); rej(new Error("No answer from Home Assistant")); }, 15000);
+    ws.onmessage = (e)=>{ const m = JSON.parse(e.data);
+      if (m.type === "auth_required") ws.send(JSON.stringify({type:"auth", access_token:tok}));
+      else if (m.type === "auth_ok") msgs.forEach(x=>ws.send(JSON.stringify({id:++n, ...x})));
+      else if (m.type === "auth_invalid"){ clearTimeout(t); ws.close(); rej(new Error("Please log in again")); }
+      else if (m.type === "result"){ out[m.id-1] = m; if (out.filter(Boolean).length === msgs.length){ clearTimeout(t); ws.close(); res(out); } } };
+    ws.onerror = ()=>{ clearTimeout(t); rej(new Error("Can't reach Home Assistant")); };
+  });
+}
+window.GATE = {
+  title: "TimePlan", accent: "#8fb8ff",
+  loginText: "Log in once with your Home Assistant name and password. This phone then stays logged in.",
+  loginButton: "Log in with Home Assistant",
+  devicesText: "Phones logged in to TimePlan with your Home Assistant user. Removing one logs it out. (Your wife's phones show under her user.)",
+  hasKey: ()=> !!(KEY || AUTH || /[?&]code=/.test(location.search) || DEMO),
+  forget: ()=>{ saveAuth(null); localStorage.removeItem("tp_key"); KEY = null; },
+  loginRedirect: haLogin,
+  async listDevices(){
+    try {
+      const [r] = await haWs([{type:"auth/refresh_tokens"}]);
+      if (!r.success) return {ok:false, error:(r.error||{}).message || "Could not load"};
+      const mine = r.result.filter(t=> t.client_id === CLIENT || /timeplan/i.test(t.client_name || ""));
+      return {ok:true, devices: mine.map(t=>({id:t.id, name: t.type === "long_lived_access_token" ? (t.client_name || "Old link key") + " (link)" : "Phone / browser" + (t.last_used_ip ? " · " + t.last_used_ip : ""),
+        lastSeen: t.last_used_at ? Date.parse(t.last_used_at) : 0, exp: t.expire_at ? Date.parse(t.expire_at) : 0, me: !!t.is_current}))};
+    } catch(e){ return {ok:false, error:e.message}; }
+  },
+  async removeDevice(id){
+    try {
+      const all = id === "all" ? (await this.listDevices()).devices.map(d=>d.id) : [id];
+      const rs = await haWs(all.map(x=>({type:"auth/delete_refresh_token", refresh_token_id:x})));
+      return rs.every(r=>r.success) ? {ok:true} : {ok:false, error:"Home Assistant refused"};
+    } catch(e){ return {ok:false, error:e.message}; }
+  },
+};
 
 const $ = id => document.getElementById(id);
 let day = startOfDay(new Date());
@@ -248,7 +319,8 @@ function parseMark(k){ const m = k.match(/^(\d{4})-(\d\d)-(\d\d) (all day|(\d\d)
 function calshow(d){ return "calshow:" + Math.floor((d.getTime() - Date.UTC(2001,0,1))/1000); }
 
 async function api(path, opts={}){
-  const r = await fetch(HA + path, {...opts, headers:{"Authorization":"Bearer "+KEY, "Content-Type":"application/json", ...(opts.headers||{})}});
+  const tok = await getToken();
+  const r = await fetch(HA + path, {...opts, headers:{"Authorization":"Bearer "+tok, "Content-Type":"application/json", ...(opts.headers||{})}});
   if (!r.ok) throw new Error(`${r.status} ${r.statusText} (${path})`);
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -288,6 +360,7 @@ async function fetchAll(start, end){
 
 // ---------- render
 async function loadDay(){
+  await authReady;
   $("banners").innerHTML="";
   const today0 = startOfDay(new Date());
   const isToday = sameDay(day, today0);
@@ -298,20 +371,11 @@ async function loadDay(){
   document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
   ["span1","span3","span7"].forEach(c=>document.body.classList.toggle(c, c==="span"+span));
 
-  if (!KEY){
-    $("list").innerHTML="";
-    banner('No key yet. Open <b>iCloud Drive → Time management → TimePlan link.txt</b>, copy the whole link, paste it here and tap Save.<div style="display:grid;gap:8px;margin-top:10px"><input id="keyIn" placeholder="Paste the link here" autocomplete="off"><button class="primary" id="keySave" type="button">Save</button></div>', "err");
-    $("keySave").onclick = ()=>{
-      const v = $("keyIn").value.trim(); const m = v.match(/k=([^&\s]+)/);
-      const k = m ? decodeURIComponent(m[1]) : v;
-      if (k.length < 40){ $("keyIn").value=""; $("keyIn").placeholder="That doesn't look like the link. Try again."; return; }
-      localStorage.setItem("tp_key", k); KEY = k; loadDay();
-    };
-    return;
-  }
+  if (!KEY && !AUTH){ $("list").innerHTML=""; window.Gate && Gate.login(); return; }
   if (!DEMO){
     try{
-      const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+KEY}});
+      const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+(await getToken())}});
+      if (r.status===401 && !KEY){ $("list").innerHTML=""; window.Gate && Gate.expired(); return; }
       if (r.status===401){ $("list").innerHTML=""; banner("The app's key was refused by Home Assistant. Paste the link from <b>TimePlan link.txt</b> again.", "err"); localStorage.removeItem("tp_key"); KEY=null; return; }
     }catch(e){
       $("list").innerHTML="";
@@ -563,6 +627,138 @@ function demoData(start){
 }
 
 loadDay();
+</script>
+<script>
+/*GATE-START: copied from ClaudeWork/web-login/gate.js by sync.py, edit it there*/
+/* Password login + Devices for Roman's web apps (MegaSaver, Budget). Dec 15, 2026.
+   Set window.GATE = { api: '<Apps Script /exec URL>', store: '<localStorage key>', accent: '#hex' } before this script.
+   - No device key on this phone → full-screen "Password" screen; a good password gives this phone its own key (1 year).
+   - The server says "Not allowed" / "Wrong key" (removed or expired) → key forgotten, password screen again.
+   - "Devices" at the bottom of the page: who has access, last used, Remove / Remove all. */
+(function () {
+  const C = window.GATE || {};
+  const get = () => { try { return localStorage.getItem(C.store) || ''; } catch (e) { return ''; } };
+  const set = (v) => { try { v ? localStorage.setItem(C.store, v) : localStorage.removeItem(C.store); } catch (e) {} };
+  const css = `
+  .gt-veil{position:fixed;inset:0;z-index:9999;background:#0d0d0c;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#ece6da}
+  .gt-veil.sheet{background:rgba(0,0,0,.6);place-items:end center;padding:0}.gt-veil.sheet>.gt-box{align-self:end}
+  .gt-box{width:100%;max-width:380px;display:grid;gap:12px}
+  .gt-veil.sheet .gt-box{max-width:520px;background:#181715;border:1px solid rgba(255,255,255,.1);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:85dvh;overflow:auto}
+  @media (min-width:700px){.gt-veil.sheet{place-items:center;padding:20px}.gt-veil.sheet .gt-box{border-radius:18px}}
+  .gt-veil .gt-box h2{margin:0;font-size:22px;font-weight:600;text-transform:none;letter-spacing:0;color:#ece6da;font-family:inherit}
+  .gt-box p{margin:0;color:#a39d90;font-size:13px}
+  .gt-box label{font-size:12px;color:#a39d90;display:grid;gap:4px}
+  .gt-box input{font:inherit;font-size:16px;color:#ece6da;background:#1f1e1b;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0 14px;height:46px;outline:none}
+  .gt-box input:focus{border-color:${C.accent || '#c9a36a'}}
+  .gt-btn{font:inherit;font-weight:600;height:46px;border-radius:12px;border:0;background:${C.accent || '#c9a36a'};color:#111;cursor:pointer}
+  .gt-btn.ghost{background:transparent;color:#ece6da;border:1px solid rgba(255,255,255,.16)}
+  .gt-btn.red{background:transparent;color:#e07a70;border:1px solid rgba(224,122,112,.45)}
+  .gt-err{color:#e07a70;font-size:13px;min-height:18px}
+  .gt-dev{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+  .gt-dev b{font-weight:600}.gt-dev small{grid-column:1;color:#a39d90;font-size:12px}
+  .gt-dev .gt-btn{height:40px;padding:0 14px;grid-row:1/3;grid-column:2}
+  .gt-me{font-size:11px;color:${C.accent || '#c9a36a'};margin-left:6px;font-weight:600}
+  .gt-link{display:block;margin:28px auto calc(24px + env(safe-area-inset-bottom));background:none;border:0;color:#8f897d;font:13px -apple-system,sans-serif;min-height:44px;padding:0 16px;cursor:pointer}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  async function post(body) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+    try {
+      const r = await fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
+      return await r.json();
+    } catch (e) { return { ok: false, error: 'No connection. Try again.' }; } finally { clearTimeout(t); }
+  }
+  const guess = () => {
+    const u = navigator.userAgent, w = Math.min(screen.width, screen.height);
+    return /iPad/.test(u) ? 'iPad' : /iPhone/.test(u) ? (w >= 420 ? 'iPhone (big)' : 'iPhone') : /Android/.test(u) ? 'Android phone' : /Mac/.test(u) ? 'Mac' : 'Computer';
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const day = (t) => t ? new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+  let veil = null;
+  function close() { if (veil) { veil.remove(); veil = null; document.documentElement.style.overflow = ''; } }
+  function open(html, sheet) {
+    close();
+    veil = document.createElement('div'); veil.className = 'gt-veil' + (sheet ? ' sheet' : '');
+    veil.innerHTML = '<div class="gt-box">' + html + '</div>';
+    document.body.appendChild(veil); document.documentElement.style.overflow = 'hidden';
+    if (sheet) veil.addEventListener('click', (e) => { if (e.target === veil) close(); });
+    return veil;
+  }
+
+  // Other login systems (TimePlan = Home Assistant's own login) plug in with:
+  // C.hasKey(), C.forget(), C.loginRedirect(), C.listDevices() → {ok, devices}, C.removeDevice(id) → {ok}
+  const hasKey = () => (C.hasKey ? C.hasKey() : !!get());
+  const forget = () => (C.forget ? C.forget() : set(''));
+  const list = () => (C.listDevices ? C.listDevices() : post({ k: get(), action: 'devices' }));
+  const remove = (id) => (C.removeDevice ? C.removeDevice(id) : post({ k: get(), action: 'removeDevice', id }));
+  function showLogin(msg) {
+    if (veil && veil.dataset.login) return;
+    if (C.loginRedirect) {
+      const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>${esc(C.loginText || 'Log in once; this phone then stays logged in.')}</p>
+        <div class="gt-err">${esc(msg || '')}</div><button class="gt-btn" type="button">${esc(C.loginButton || 'Log in')}</button>`);
+      v.dataset.login = '1';
+      v.querySelector('button').addEventListener('click', () => C.loginRedirect());
+      return;
+    }
+    const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>Enter the family password once. This phone then stays logged in for a year.</p>
+      <form class="gt-box" style="gap:10px" autocomplete="on">
+        <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
+        <label>Name for this device<input type="text" name="nm" maxlength="40" value="${esc(guess())}"></label>
+        <div class="gt-err">${esc(msg || '')}</div>
+        <button class="gt-btn" type="submit">Log in</button>
+      </form>`);
+    v.dataset.login = '1';
+    const f = v.querySelector('form'), err = v.querySelector('.gt-err'), btn = v.querySelector('button');
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); btn.disabled = true; btn.textContent = 'Checking…'; err.textContent = '';
+      const j = await post({ action: 'login', password: f.pw.value, name: f.nm.value.trim() || guess() });
+      if (j.ok && j.key) { set(j.key); location.replace(location.pathname); return; }
+      err.textContent = j.error || 'Something went wrong.'; btn.disabled = false; btn.textContent = 'Log in';
+    });
+    setTimeout(() => f.pw.focus(), 50);
+  }
+
+  async function showDevices() {
+    const v = open('<h2>Devices</h2><p>Loading…</p>', true);
+    const j = await list();
+    if (!j.ok) { if (/not allowed|wrong key|log in/i.test(j.error || '')) { forget(); showLogin('Please log in again.'); } else v.querySelector('p').textContent = j.error || 'Could not load.'; return; }
+    const rows = j.devices.map((d) => `<div class="gt-dev"><b>${esc(d.name)}${d.me ? '<span class="gt-me">this one</span>' : ''}</b>
+      <small>${d.lastSeen ? 'Last used ' + esc(day(d.lastSeen)) : 'Not used yet'}${d.exp ? ' · until ' + esc(day(d.exp)) : ''}</small>
+      <button class="gt-btn red" data-id="${esc(d.id)}">Remove</button></div>`).join('');
+    v.querySelector('.gt-box').innerHTML = `<h2>Devices</h2><p>${esc(C.devicesText || 'Phones and computers logged in with the password. Removing one logs it out; it needs the password again.')}</p>
+      <div>${rows || '<p>None.</p>'}</div>
+      ${j.devices.length > 1 ? '<button class="gt-btn red" data-id="all">Remove all (this one too)</button>' : ''}
+      <button class="gt-btn ghost" data-close>Close</button>`;
+    v.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-close]')) return close();
+      const b = e.target.closest('[data-id]'); if (!b) return;
+      const id = b.dataset.id, mine = id === 'all' || (j.devices.find((d) => d.id === id) || {}).me;
+      if (!confirm(id === 'all' ? 'Log out every device, this one too?' : mine ? 'Log out this device?' : 'Remove this device?')) return;
+      b.disabled = true;
+      const r = await remove(id);
+      if (!r.ok) { alert(r.error || 'Could not remove.'); b.disabled = false; return; }
+      if (mine) { forget(); close(); showLogin(); } else showDevices();
+    });
+  }
+
+  window.Gate = {
+    key: get,
+    /** call when the server answered "Not allowed" / "Wrong key" */
+    expired() { forget(); showLogin('Please log in again.'); },
+    login: showLogin,
+    devices: showDevices,
+  };
+  function boot() {
+    const link = document.createElement('button'); link.className = 'gt-link'; link.type = 'button'; link.textContent = 'Devices';
+    link.addEventListener('click', showDevices);
+    const after = C.linkAfter && document.querySelector(C.linkAfter);
+    if (after) after.after(link); else document.body.appendChild(link);
+    if (!hasKey()) showLogin();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+/*GATE-END*/
 </script>
 </body>
 </html>
