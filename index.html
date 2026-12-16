@@ -101,6 +101,26 @@
   .choices .best{border-color:var(--home);color:var(--home)}
   .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:18px}
   .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--c);margin-right:5px;vertical-align:-1px}
+
+  /* All screens (Dec 15): Pro, Pro Max, iPhone Duo closed (~380 wide) + open (~890 x 626), Mac.
+     Wide screens use the space: Day = timeline left + "Still not done" right; 3 days / Week = days side by side. */
+  .sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 10px);overflow-y:auto;overscroll-behavior:contain}
+  @media (min-width:760px){
+    header{padding-left:max(18px,calc((100vw - 1100px)/2));padding-right:max(18px,calc((100vw - 1100px)/2))}
+    main{max-width:1100px}
+    body.span1 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:26px;align-content:start;
+      grid-template-areas:"b b" "l o" "l g" "l m" "l ."}
+    body.span1 #banners{grid-area:b} body.span1 #list{grid-area:l} body.span1 #overdueSec{grid-area:o}
+    body.span1 main>.legend{grid-area:g;align-self:start} body.span1 main>p.muted{grid-area:m;align-self:start}
+    body.span1 #overdueSec{position:sticky;top:130px;align-self:start}
+    body:not(.span1) #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px;align-items:start}
+    body.span3 #list{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #list .day h3{margin-top:12px}
+    /* narrow columns: time on its own small line above the title */
+    body:not(.span1) #list .row, body.span1 #overdueSec .row{flex-wrap:wrap;row-gap:2px;column-gap:10px}
+    body:not(.span1) #list .row .t, body.span1 #overdueSec .row .t{flex-basis:100%;min-width:0;font-size:12px}
+    .sheet{max-width:560px;border-radius:22px 22px 0 0}
+  }
 </style>
 </head>
 <body>
@@ -258,6 +278,7 @@ async function loadDay(){
   $("sub").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : fmtLong(day);
   $("today").hidden = days.some(d=>sameDay(d,today0));
   document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
+  ["span1","span3","span7"].forEach(c=>document.body.classList.toggle(c, c==="span"+span));
 
   if (!KEY){
     $("list").innerHTML="";
@@ -339,8 +360,8 @@ async function loadDay(){
 
   $("list").innerHTML = span===1 ? timeline(day, items) : days.map(d=>{
     const di = items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
-    return `<h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}</h3>` +
-      (di.length ? di.map(listRow).join("") : '<p class="muted">Nothing planned.</p>');
+    return `<section class="day"><h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}</h3>` +
+      (di.length ? di.map(listRow).join("") : '<p class="muted">Nothing planned.</p>') + `</section>`;
   }).join("");
 }
 
