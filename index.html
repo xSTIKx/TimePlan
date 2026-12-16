@@ -121,6 +121,24 @@
     body:not(.span1) #list .row .t, body.span1 #overdueSec .row .t{flex-basis:100%;min-width:0;font-size:12px}
     .sheet{max-width:560px;border-radius:22px 22px 0 0}
   }
+
+  /* Edges (Dec 15): keep content clear of the Duo's side camera strip / notch; the dark background still fills it. */
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .fab{right:calc(20px + env(safe-area-inset-right))}
+  /* Small phones / Duo closed (~375 x 680, short): tighter so more of the day fits (Roman: "too big"). */
+  @media (max-width:440px){
+    header{padding:8px 14px 6px}
+    h1{font-size:24px}
+    .sub{font-size:13px}
+    .nav button{width:34px;height:34px}
+    .chips{margin-top:8px}
+    .chips button{padding:5px 11px;font-size:14px}
+    main{padding:2px 14px}
+    .row{padding:8px 10px;margin-bottom:6px;gap:10px}
+    .row .t{min-width:64px;font-size:12px}
+    h3{margin:14px 0 6px}
+    .fab{width:52px;height:52px;font-size:26px}
+  }
 </style>
 </head>
 <body>
@@ -380,7 +398,7 @@ function listRow(it){
 }
 
 function timeline(d, all){
-  const H = 64, now = new Date();
+  const H = matchMedia("(max-width:440px)").matches ? 52 : 64, now = new Date(); // tighter hours on small phones / Duo closed
   const di = all.filter(it=>sameDay(it.s,d));
   const allDay = di.filter(it=>it.allDay), blocks = di.filter(it=>!it.allDay && !it.pin && it.e), pins = di.filter(it=>it.pin || (!it.allDay && !it.e));
   let h0 = 7, h1 = 22;
