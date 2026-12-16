@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c0e15">
+<title>TimePlan</title>
+<style>
+  :root{
+    --bg:#0c0e15; --bg2:#12151f; --card:#161a26; --line:#222839; --hour:#1a1f2d;
+    --text:#e8ebf4; --mute:#7f88a3; --dim:#4f5772;
+    --plan:#6f8dff; --home:#4fd18b; --family:#f0a960; --rem:#e08ae0; --now:#ff5d73; --warn:#ff7a6b;
+    --hourH:64px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{margin:0;min-height:100vh;color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+    background:radial-gradient(120% 60% at 0% 0%,#18203a 0%,var(--bg) 55%);
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 96px)}
+  a{color:var(--plan)}
+  button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+  button:disabled{opacity:.5}
+  input{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
+  input:focus{border-color:var(--plan)}
+
+  header{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+  .titleRow{display:flex;align-items:flex-end;gap:10px}
+  h1{font-size:30px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
+  .sub{color:var(--mute);font-size:14px;margin-top:3px}
+  .nav{display:flex;gap:6px}
+  .nav button{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:18px}
+  .chips{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .chip.on{border-color:var(--plan);color:var(--plan);box-shadow:0 0 0 1px var(--plan) inset}
+  .chip.today{border-color:var(--now);color:var(--now)}
+
+  main{padding:4px 18px;max-width:640px;margin:0 auto}
+  .banner{border:1px solid #6b4a1a;color:#f3c98b;border-radius:14px;padding:11px 14px;margin-bottom:10px;background:#f0a9600d}
+  .banner.err{border-color:#7a2d36;color:#ffb3bb;background:#ff5d730d}
+  .banner.ok{border-color:#25603f;color:#9fe3b0;background:#4fd18b0d}
+  .muted{color:var(--mute);font-size:14px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);margin:18px 0 8px;font-weight:700}
+  h3{font-size:16px;margin:22px 0 8px;font-weight:700}
+  h3 .tag{color:var(--now);font-weight:600}
+
+  /* outlined rows (list + still-not-done) */
+  .row{display:flex;gap:12px;align-items:center;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
+    background:color-mix(in srgb,var(--c) 7%,transparent);border-left:3px solid var(--c);border-radius:14px;padding:10px 12px;margin-bottom:8px;color:inherit;text-decoration:none}
+  .row .t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;min-width:78px}
+  .row .s{flex:1;min-width:0}
+  .row .n{font-weight:600;color:var(--c);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .row .src{font-size:12px;color:var(--mute)}
+  .row.past{opacity:.45}
+  .done{border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);padding:6px 12px;font-size:13px;flex:none}
+  .ok{color:var(--home);font-size:12px;flex:none}
+  .chk{width:30px;height:30px;border-radius:50%;padding:0;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);color:transparent;
+    display:grid;place-items:center;font-size:15px;font-weight:700;background:transparent}
+  .chk.on{border-color:var(--home);color:var(--home);background:color-mix(in srgb,var(--home) 15%,transparent)}
+  .blk .chk{position:absolute;top:6px;right:6px;width:26px;height:26px;font-size:13px}
+  .blk .n{padding-right:30px}
+  .pin .chk{width:22px;height:22px;font-size:12px;margin-left:2px}
+  .checked{opacity:.5}
+  .checked .n,.checked .lb{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--c) 60%,transparent)}
+  .miss{font-size:11px;color:var(--warn);opacity:.85}
+
+  /* timeline */
+  .allday{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .pill{border:1px solid var(--c);color:var(--c);border-radius:999px;padding:4px 10px;font-size:13px;text-decoration:none;background:color-mix(in srgb,var(--c) 8%,transparent)}
+  .tl{position:relative;margin-left:46px}
+  .hr{position:absolute;left:-46px;width:38px;text-align:right;font-size:11px;color:var(--dim);transform:translateY(-7px)}
+  .hl{position:absolute;left:0;right:0;border-top:1px solid var(--hour)}
+  .blk{position:absolute;border:1.5px solid var(--c);border-radius:14px;padding:7px 10px;overflow:hidden;color:var(--c);text-decoration:none;
+    background:color-mix(in srgb,var(--c) 9%,var(--bg));box-shadow:0 0 18px -10px var(--c)}
+  .blk .n{font-weight:650;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .blk .tt{font-size:12px;color:var(--mute);margin-top:1px}
+  .blk.past{opacity:.45;box-shadow:none}
+  .blk.nowb{box-shadow:0 0 22px -6px var(--c)}
+  .pin{position:absolute;display:flex;align-items:center;gap:6px;height:26px;border:1px solid var(--c);color:var(--c);border-radius:999px;padding:0 4px 0 10px;
+    font-size:12.5px;background:var(--bg);white-space:nowrap;overflow:hidden;transform:translateY(-13px);z-index:2;right:4px;text-decoration:none}
+  .pin .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .pin .done{padding:2px 8px;font-size:12px}
+  .pin.past{opacity:.5}
+  .nowl{position:absolute;left:-6px;right:0;border-top:2px solid var(--now);z-index:3}
+  .nowl:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--now);box-shadow:0 0 10px var(--now)}
+  .nowl span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--now)}
+
+  /* add sheet */
+  .fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:60px;height:60px;border-radius:50%;z-index:6;
+    border:1.5px solid var(--plan);color:var(--plan);font-size:30px;background:color-mix(in srgb,var(--plan) 12%,var(--bg));box-shadow:0 0 24px -6px var(--plan);display:grid;place-items:center;padding:0}
+  .sheetBg{position:fixed;inset:0;background:#0009;z-index:7;display:none}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;
+    padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .22s ease;max-width:640px;margin:0 auto}
+  .sheet.open{transform:none}
+  .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+  .sheet form{display:grid;gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 96px;gap:10px}
+  .primary{border-color:var(--plan);color:var(--plan);background:color-mix(in srgb,var(--plan) 12%,transparent);padding:12px;border-radius:14px;font-weight:650}
+  .choices{display:grid;gap:8px;margin-top:10px}
+  .choices button{border-radius:14px;padding:12px;text-align:left}
+  .choices .best{border-color:var(--home);color:var(--home)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:18px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--c);margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<header>
+  <div class="titleRow">
+    <div style="flex:1">
+      <h1 id="title">Today</h1>
+      <div class="sub" id="sub">…</div>
+    </div>
+    <div class="nav">
+      <button id="prev" aria-label="Previous">‹</button>
+      <button id="next" aria-label="Next">›</button>
+    </div>
+  </div>
+  <div class="chips">
+    <button class="chip" data-span="1">Day</button>
+    <button class="chip" data-span="3">3 days</button>
+    <button class="chip" data-span="7">Week</button>
+    <button class="chip today" id="today" hidden>Back to today</button>
+  </div>
+</header>
+
+<main>
+  <div id="banners"></div>
+  <section id="overdueSec" hidden>
+    <h2>Still not done</h2>
+    <div id="overdue"></div>
+  </section>
+  <div id="list"><p class="muted">Loading…</p></div>
+  <div class="legend">
+    <span style="--c:var(--plan)"><i></i>Plan</span>
+    <span style="--c:var(--home)"><i></i>Home</span>
+    <span style="--c:var(--family)"><i></i>Family</span>
+    <span style="--c:var(--rem)"><i></i>Reminder</span>
+  </div>
+  <p class="muted">Tap a plan item to change or delete it in Calendar. Pull down to refresh.</p>
+</main>
+
+<button class="fab" id="fab" aria-label="Add to plan">＋</button>
+<div class="sheetBg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <form id="addForm" autocomplete="off">
+    <input id="what" placeholder="What? e.g. Sand wardrobe" required>
+    <div class="grid2">
+      <input id="when" placeholder="When? e.g. tomorrow 1 PM" required>
+      <input id="mins" inputmode="numeric" placeholder="Min" value="30">
+    </div>
+    <button class="primary" id="checkBtn" type="submit">Check time</button>
+  </form>
+  <div id="result"></div>
+</div>
+
+<script>
+"use strict";
+const VERSION = "2026-12-14.12";
+const DEMO = /[?&]demo=1/.test(location.search);
+// self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
+(async function(){
+  if (DEMO) return;
+  try{
+    const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
+    const m = t.match(/const VERSION = "([^"]+)"/);
+    if (m && m[1] !== VERSION && !sessionStorage.getItem("tp_reloaded_"+m[1])){
+      sessionStorage.setItem("tp_reloaded_"+m[1], "1");
+      location.replace(location.pathname + "?v=" + encodeURIComponent(m[1]));
+    }
+  }catch(e){}
+})();
+
+const HA = "https://homeassistant.tail8c8f58.ts.net";
+const CALS = [
+  {id:"calendar.time_management", src:"Plan",   c:"var(--plan)",   edit:true},
+  {id:"calendar.home",            src:"Home",   c:"var(--home)"},
+  {id:"calendar.family",          src:"Family", c:"var(--family)"},
+];
+const REMINDERS = "todo.reminders";
+const DONE_LIST = "todo.timeplan_done";   // HA-only list of check marks; Reminders and calendars are never changed by a ✓
+let marks = new Map();                    // key -> uid
+
+(function(){
+  const m = location.hash.match(/k=([^&]+)/);
+  if (m){ localStorage.setItem("tp_key", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname); }
+})();
+let KEY = localStorage.getItem("tp_key") || (DEMO ? "demo" : null);
+
+const $ = id => document.getElementById(id);
+let day = startOfDay(new Date());
+let span = +(localStorage.getItem("tp_span")||1);
+
+function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+function fmtT(d){ return d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+function fmtD(d){ return d.toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}); }
+function fmtLong(d){ return d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"}); }
+function parseHaLocal(s){ // HA wall-clock time (Winnipeg); the offset is ignored on purpose
+  const m = s && s.match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); if(!m) return null;
+  return new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]);
+}
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function hm(d){ return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+function markKey(it){ return `${ymd(it.s)} ${it.allDay?"all day":hm(it.s)} | ${it.uid||it.fromMark?"⏰ ":""}${it.title.replace(/^🔁\s*/,"")}`; }
+function parseMark(k){ const m = k.match(/^(\d{4})-(\d\d)-(\d\d) (all day|(\d\d):(\d\d)) \| (.*)$/); if(!m) return null;
+  return {s:new Date(+m[1],m[2]-1,+m[3],m[5]?+m[5]:0,m[6]?+m[6]:0), allDay:!m[5], title:m[7]}; }
+function calshow(d){ return "calshow:" + Math.floor((d.getTime() - Date.UTC(2001,0,1))/1000); }
+
+async function api(path, opts={}){
+  const r = await fetch(HA + path, {...opts, headers:{"Authorization":"Bearer "+KEY, "Content-Type":"application/json", ...(opts.headers||{})}});
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText} (${path})`);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+const svc = (domain, service, data, ret) =>
+  api(`/api/services/${domain}/${service}${ret?"?return_response":""}`, {method:"POST", body:JSON.stringify(data||{})});
+const state = id => api(`/api/states/${id}`).then(s=>s.state).catch(()=> "");
+function banner(html, cls=""){ const b=document.createElement("div"); b.className="banner "+cls; b.innerHTML=html; $("banners").appendChild(b); }
+
+// ---------- data
+async function fetchAll(start, end){
+  if (DEMO) return demoData(start);
+  try{ await svc("homeassistant","update_entity",{entity_id:CALS.map(c=>c.id)}); }catch(e){}
+  const events = [];
+  const res = await Promise.allSettled(CALS.map(c =>
+    api(`/api/calendars/${c.id}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`)
+      .then(evs => evs.map(e => ({...e, cal:c})))));
+  res.forEach((r,i)=>{
+    if (r.status==="fulfilled") r.value.forEach(e=>{
+      const allDay = !!e.start.date;
+      const s = allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime);
+      const en = allDay ? null : parseHaLocal(e.end.dateTime);
+      events.push({title:e.summary, s, e:en, allDay, src:e.cal.src, c:e.cal.c});
+    }); else banner(`Couldn't read ${esc(CALS[i].src)}: ${esc(r.reason.message)}`, "err");
+  });
+  let rems = [];
+  try{
+    const r = await svc("todo","get_items",{entity_id:REMINDERS, status:"needs_action"}, true);
+    rems = ((r.service_response||r)[REMINDERS]?.items || []).filter(it=>it.due && it.due.includes("T"))
+      .map(it=>({title:it.summary, due:parseHaLocal(it.due), dueRaw:it.due, uid:it.uid}));
+  }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
+  try{
+    const r = await svc("todo","get_items",{entity_id:DONE_LIST}, true);
+    marks = new Map(((r.service_response||r)[DONE_LIST]?.items || []).map(it=>[it.summary, it.uid]));
+  }catch(e){ banner(`Couldn't read check marks: ${esc(e.message)}`, "err"); }
+  return {events, rems};
+}
+
+// ---------- render
+async function loadDay(){
+  $("banners").innerHTML="";
+  const today0 = startOfDay(new Date());
+  const isToday = sameDay(day, today0);
+  const days = Array.from({length:span}, (_,i)=>addDays(day,i));
+  $("title").textContent = span>1 ? `${fmtD(day).replace(/,.*/,"")} – ${fmtD(addDays(day,span-1)).replace(/,.*/,"")}` : (isToday ? "Today" : day.toLocaleDateString([], {weekday:"long"}));
+  $("sub").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : fmtLong(day);
+  $("today").hidden = days.some(d=>sameDay(d,today0));
+  document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
+
+  if (!KEY){
+    $("list").innerHTML="";
+    banner('No key yet. Open <b>iCloud Drive → Time management → TimePlan link.txt</b>, copy the whole link, paste it here and tap Save.<div style="display:grid;gap:8px;margin-top:10px"><input id="keyIn" placeholder="Paste the link here" autocomplete="off"><button class="primary" id="keySave" type="button">Save</button></div>', "err");
+    $("keySave").onclick = ()=>{
+      const v = $("keyIn").value.trim(); const m = v.match(/k=([^&\s]+)/);
+      const k = m ? decodeURIComponent(m[1]) : v;
+      if (k.length < 40){ $("keyIn").value=""; $("keyIn").placeholder="That doesn't look like the link. Try again."; return; }
+      localStorage.setItem("tp_key", k); KEY = k; loadDay();
+    };
+    return;
+  }
+  if (!DEMO){
+    try{
+      const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+KEY}});
+      if (r.status===401){ $("list").innerHTML=""; banner("The app's key was refused by Home Assistant. Paste the link from <b>TimePlan link.txt</b> again.", "err"); localStorage.removeItem("tp_key"); KEY=null; return; }
+    }catch(e){
+      $("list").innerHTML="";
+      banner("Can't reach Home Assistant.<br>1. Is <b>Tailscale</b> on?<br>2. Settings → Wi-Fi → (i) → turn off <b>Limit IP Address Tracking</b>.<br>3. In Tailscale, <b>Use Tailscale DNS</b> on. Then pull down to refresh.", "err");
+      return;
+    }
+    try{
+      if (await state("input_boolean.plan_paused")==="on"){
+        const why = await state("input_text.plan_pause_reason");
+        banner(`⏸ Plan paused${why?` (${esc(why)})`:""}. Say <b>back</b> in Skip day to resume.`);
+      }
+    }catch(e){}
+  }
+
+  const {events, rems} = await fetchAll(day, addDays(day,span));
+
+  // reminders: on their day, and overdue ones again every day from today at the same time
+  const items = events.slice();
+  const overdue = rems.filter(r=>r.due < today0).sort((a,b)=>a.due-b.due);
+  rems.forEach(r=> days.forEach(d=>{
+    if (sameDay(r.due,d)) items.push({title:r.title, s:r.due, pin:true, c:"var(--rem)", src:"Reminder", uid:r.uid, dueRaw:r.dueRaw});
+    else if (r.due < today0 && sameDay(d, today0)){ // overdue: only on today (it comes back tomorrow by itself if still not done)
+      const s = new Date(d); s.setHours(r.due.getHours(), r.due.getMinutes(), 0, 0);
+      items.push({title:"🔁 "+r.title, s, pin:true, c:"var(--rem)", src:"since "+fmtD(r.due), uid:r.uid, dueRaw:r.dueRaw});
+    }
+  }));
+
+  const shown = new Set(items.map(markKey));
+  marks.forEach((uid,k)=>{
+    const m = parseMark(k); if (!m || !k.includes("| ⏰ ")) return;
+    if (!days.some(d=>sameDay(d,m.s)) || shown.has(k)) return;
+    items.push({title:m.title.replace(/^⏰ /,""), s:m.s, pin:true, c:"var(--rem)", src:"Reminder", fromMark:true});
+  });
+  if (span===1){
+    const di = items.filter(it=>sameDay(it.s,day));
+    const n = di.filter(it=>marks.has(markKey(it))).length;
+    if (di.length) $("sub").textContent = `${fmtLong(day)} · ${n} of ${di.length} done`;
+  }
+
+  // forgotten Home/Family items: unticked ones from earlier days come back today until ticked (tracking starts Dec 14 2026)
+  let carry = [];
+  if (days.some(d=>sameDay(d,today0)) && !DEMO){
+    const from = new Date(Math.max(+addDays(today0,-14), +new Date(2026,11,14)));
+    if (from < today0){
+      const res = await Promise.allSettled(CALS.filter(c=>c.src!=="Plan").map(c =>
+        api(`/api/calendars/${c.id}?start=${encodeURIComponent(from.toISOString())}&end=${encodeURIComponent(today0.toISOString())}`).then(evs=>evs.map(e=>({...e,cal:c})))));
+      res.forEach(r=>{ if (r.status==="fulfilled") r.value.forEach(e=>{
+        if (e.start.date) return;
+        const it = {title:e.summary, s:parseHaLocal(e.start.dateTime), e:parseHaLocal(e.end.dateTime), src:e.cal.src, c:e.cal.c};
+        if (it.s < today0 && !isDone(it) && !marks.has("skip: "+markKey(it))) carry.push(it);
+      }); });
+      carry.sort((a,b)=>a.s-b.s);
+    }
+  }
+
+  $("overdueSec").hidden = !overdue.length && !carry.length;
+  $("overdue").innerHTML = carry.map(it=>
+    `<div class="row" style="--c:${it.c}"><span class="t">${fmtT(it.s)}</span>
+     <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)} · not done on ${fmtD(it.s)}</div></span>
+     <button type="button" class="chk" style="--c:var(--mute);color:var(--mute)" data-skip="${esc("skip: "+markKey(it))}" aria-label="Not needed">✕</button>${chk(it)}</div>`).join("") +
+   overdue.map(o=>
+    `<div class="row" style="--c:var(--rem)"><span class="t">${fmtT(o.due)}</span>
+     <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:(()=>{const x=new Date(today0); x.setHours(o.due.getHours(),o.due.getMinutes(),0,0); return x;})(), c:"var(--rem)"})}</div>`).join("");
+
+  $("list").innerHTML = span===1 ? timeline(day, items) : days.map(d=>{
+    const di = items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
+    return `<h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}</h3>` +
+      (di.length ? di.map(listRow).join("") : '<p class="muted">Nothing planned.</p>');
+  }).join("");
+}
+
+function isDone(it){ return marks.has(markKey(it)); }
+function missTag(it){ return !isDone(it) && !it.uid && (it.allDay ? startOfDay(it.s) < startOfDay(new Date()) : (it.e||it.s) < new Date()) ? ' <span class="miss">· not done</span>' : ""; }
+function listRow(it){
+  const now = new Date();
+  const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
+  const st = isDone(it) ? "checked" : (!it.allDay && (it.e||it.s) < now ? "past" : "");
+  if (it.uid) return `<div class="row ${st}" style="--c:${it.c}"><span class="t">${t}</span>
+    <span class="s"><div class="n">${it.title.startsWith("🔁")?"":"⏰ "}${esc(it.title)}</div><div class="src">${esc(it.src)}</div></span>${doneBtn(it.uid,it.dueRaw,it)}</div>`;
+  if (it.fromMark) return `<div class="row checked" style="--c:${it.c}"><span class="t">${t}</span>
+    <span class="s"><div class="n">⏰ ${esc(it.title)}</div><div class="src">Reminder</div></span>${chk(it)}</div>`;
+  return `<a class="row ${st}" style="--c:${it.c}" href="${calshow(it.s)}"><span class="t">${t}</span>
+    <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)}${missTag(it)}</div></span>${chk(it)}</a>`;
+}
+
+function timeline(d, all){
+  const H = 64, now = new Date();
+  const di = all.filter(it=>sameDay(it.s,d));
+  const allDay = di.filter(it=>it.allDay), blocks = di.filter(it=>!it.allDay && !it.pin && it.e), pins = di.filter(it=>it.pin || (!it.allDay && !it.e));
+  let h0 = 7, h1 = 22;
+  di.filter(it=>!it.allDay).forEach(it=>{ h0 = Math.min(h0, it.s.getHours()); h1 = Math.max(h1, Math.ceil(((it.e||it.s).getHours()*60 + (it.e||it.s).getMinutes())/60)); });
+  if (sameDay(d,now)) { h0 = Math.min(h0, now.getHours()); h1 = Math.max(h1, now.getHours()+1); }
+  h1 = Math.min(h1, 24);
+  const y = t => ((t.getHours()-h0)*60 + t.getMinutes()) * H/60;
+  let html = allDay.length ? `<div class="allday">${allDay.map(a=>`<a class="pill ${isDone(a)?"checked":""}" style="--c:${a.c};display:inline-flex;align-items:center;gap:6px;padding-right:4px" href="${calshow(a.s)}"><span class="lb">${esc(a.title)}</span>${chk(a)}</a>`).join("")}</div>` : "";
+  html += `<div class="tl" style="height:${(h1-h0)*H}px">`;
+  for (let h=h0; h<=h1; h++){
+    const lbl = h===24 ? "12 AM" : new Date(2000,0,1,h).toLocaleTimeString([], {hour:"numeric"});
+    html += `<div class="hr" style="top:${(h-h0)*H}px">${lbl}</div><div class="hl" style="top:${(h-h0)*H}px"></div>`;
+  }
+  // overlapping blocks side by side
+  blocks.sort((a,b)=>a.s-b.s || b.e-a.e);
+  const cols = []; let group = [], groupEnd = 0;
+  const flush = ()=>{ const n = Math.max(...group.map(g=>g.col))+1; group.forEach(g=>g.n=n); group=[]; };
+  blocks.forEach(b=>{
+    if (group.length && b.s >= groupEnd) { flush(); cols.length=0; }
+    let c = cols.findIndex(end=>end<=b.s); if (c<0){ c=cols.length; cols.push(b.e); } else cols[c]=b.e;
+    b.col=c; group.push(b); groupEnd = Math.max(groupEnd, +b.e);
+  });
+  if (group.length) flush();
+  blocks.forEach(b=>{
+    const top = y(b.s), hgt = Math.max(y(b.e)-top-3, 26);
+    const w = 100/b.n, cls = isDone(b) ? "checked" : (b.e < now ? "past" : (b.s<=now && now<b.e ? "nowb" : ""));
+    html += `<a class="blk ${cls}" style="--c:${b.c};top:${top+1}px;height:${hgt}px;left:calc(${b.col*w}% + 4px);width:calc(${w}% - 8px)" href="${calshow(b.s)}">
+      <div class="n">${esc(b.title)}</div>${hgt>40?`<div class="tt">${fmtT(b.s)} – ${fmtT(b.e)}${b.src!=="Plan"?" · "+esc(b.src):""}${missTag(b)}</div>`:""}${chk(b)}</a>`;
+  });
+  pins.sort((a,b)=>a.s-b.s).forEach((p,i,arr)=>{
+    const same = arr.slice(0,i).filter(q=>Math.abs(q.s-p.s)<20*60000).length; // stack pins that are close in time
+    const cls = isDone(p) ? "checked" : (p.s < now ? "past" : "");
+    const label = `<span class="lb">${fmtT(p.s)} · ${p.uid && !p.title.startsWith("🔁")?"⏰ ":""}${esc(p.title)}</span>`;
+    html += p.uid
+      ? `<div class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${doneBtn(p.uid,p.dueRaw,p)}</div>`
+      : p.fromMark ? `<div class="pin checked" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${chk(p)}</div>`
+      : `<a class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px;padding-right:4px" href="${calshow(p.s)}">${label}${chk(p)}</a>`;
+  });
+  if (sameDay(d,now)) html += `<div class="nowl" style="top:${y(now)}px"><span>${fmtT(now)}</span></div>`;
+  html += `</div>`;
+  if (!di.length) html = '<p class="muted">Nothing planned.</p>' + html;
+  return html;
+}
+
+// ---------- Done (tested: a repeating reminder keeps repeating; Apple makes the next one)
+const doneLocal = new Set(JSON.parse(sessionStorage.getItem("tp_done")||"[]"));
+function chk(it){
+  const k = markKey(it), on = marks.has(k);
+  return `<button type="button" class="chk ${on?"on":""}" style="--c:${it.c}" data-mk="${esc(k)}" aria-label="${on?"Undo":"Mark done"}">✓</button>`;
+}
+document.addEventListener("click", async ev=>{
+  const b = ev.target.closest("button[data-mk]"); if (!b) return;
+  ev.preventDefault(); ev.stopPropagation(); if (b.disabled) return; b.disabled = true;
+  const k = b.dataset.mk;
+  try{
+    if (marks.has(k)){ if(!DEMO) await svc("todo","remove_item",{entity_id:DONE_LIST, item:marks.get(k)}); marks.delete(k); }
+    else{
+      if(!DEMO) await svc("todo","add_item",{entity_id:DONE_LIST, item:k, description:"✓ from TimePlan"});
+      marks.set(k, k); // real uid comes with the next refresh; summary also works for removing
+    }
+    loadDay();
+  }catch(e){ b.disabled=false; banner(esc(e.message),"err"); window.scrollTo(0,0); }
+}, true);
+document.addEventListener("click", async ev=>{
+  const b = ev.target.closest("button[data-skip]"); if (!b) return;
+  ev.preventDefault(); b.disabled = true;
+  try{ if(!DEMO) await svc("todo","add_item",{entity_id:DONE_LIST, item:b.dataset.skip, description:"✕ not needed (TimePlan)"}); marks.set(b.dataset.skip, b.dataset.skip); loadDay(); }
+  catch(e){ b.disabled=false; banner(esc(e.message),"err"); }
+}, true);
+function doneBtn(uid, due, it){
+  if (it && marks.has(markKey(it))) return chk(it);
+  if (!uid) return "";
+  return doneLocal.has(uid+"|"+due) ? '<span class="ok">✓ done</span>'
+    : `<button type="button" class="done" style="--c:var(--rem)" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}" ${it?`data-mk2="${esc(markKey(it))}"`:""}>Done</button>`;
+}
+document.addEventListener("click", async ev=>{
+  const b = ev.target.closest("button[data-done]"); if (!b) return;
+  ev.preventDefault(); b.disabled = true; b.textContent = "…";
+  try{
+    if (!DEMO) await svc("todo","update_item",{entity_id:REMINDERS, item:b.dataset.done, status:"completed"});
+    if (b.dataset.mk2){ try{ if(!DEMO) await svc("todo","add_item",{entity_id:DONE_LIST, item:b.dataset.mk2, description:"✓ reminder from TimePlan"}); marks.set(b.dataset.mk2, b.dataset.mk2); }catch(e){} }
+    doneLocal.add(b.dataset.key); sessionStorage.setItem("tp_done", JSON.stringify([...doneLocal]));
+    document.querySelectorAll(`button[data-key="${CSS.escape(b.dataset.key)}"]`).forEach(x=> x.outerHTML='<span class="ok">✓ done</span>');
+  }catch(e){ b.disabled=false; b.textContent="Done"; banner(esc(e.message),"err"); window.scrollTo(0,0); }
+});
+
+// ---------- Add to plan (same check as the Siri shortcut; HA decides, nothing moves without a tap)
+function openSheet(){ $("sheet").classList.add("open"); $("sheetBg").style.display="block"; setTimeout(()=>$("what").focus(),220); }
+function closeSheet(){ $("sheet").classList.remove("open"); $("sheetBg").style.display="none"; document.activeElement?.blur(); }
+$("fab").onclick = openSheet; $("sheetBg").onclick = closeSheet;
+
+$("addForm").addEventListener("submit", async ev=>{
+  ev.preventDefault();
+  const what = $("what").value.trim(), when = $("when").value.trim();
+  const minutes = String(parseInt($("mins").value,10) || 30);
+  const out = $("result"); out.innerHTML = '<p class="muted">Checking…</p>'; $("checkBtn").disabled = true;
+  try{
+    await svc("script","plan_check",{what, when_text:when, minutes});
+    const [st, text, opts] = await Promise.all(["input_text.plan_check_status","input_text.plan_check_text","sensor.plan_check_options"].map(state));
+    if (st==="error"){ out.innerHTML = `<div class="banner err">${esc(text||"Could not read the time.")}</div>`; return; }
+    const lines = String(opts||"").split("\n").map(s=>s.trim()).filter(Boolean);
+    if (!lines.length) lines.push("Skip");
+    out.innerHTML = `<div class="banner ${st==="ok"?"ok":"err"}" style="margin-top:12px">${esc(text)}</div><div class="choices">${
+      lines.map((l,i)=>`<button type="button" class="${i===0 && !/^skip/i.test(l)?"best":""}" data-i="${i}">${esc(l)}</button>`).join("")}</div>`;
+    out.querySelectorAll("button").forEach(b=> b.onclick = ()=> choose(lines[+b.dataset.i]));
+  }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  finally{ $("checkBtn").disabled = false; }
+});
+
+async function choose(line){
+  const out = $("result");
+  out.innerHTML = '<p class="muted">Saving…</p>';
+  try{
+    await svc("script","plan_add",{pick:line});
+    const last = await state("input_text.plan_add_last");
+    const skipped = /^\W*skip/i.test(line);
+    out.innerHTML = `<div class="banner ${skipped?"":"ok"}" style="margin-top:12px">${esc(last || (skipped?"⏭ Not added.":"✅ Added."))}</div>`;
+    if (!skipped){
+      $("what").value=""; $("when").value="";
+      const s = await state("input_text.plan_check_start"); const d = parseHaLocal(s);
+      setTimeout(()=>{ closeSheet(); out.innerHTML=""; if (d && span===1) day = startOfDay(d); loadDay(); }, 1500);
+    }
+  }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+}
+
+// ---------- navigation + refresh
+$("prev").onclick = ()=>{ day = addDays(day,-span); loadDay(); };
+$("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
+$("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
+document.querySelectorAll("[data-span]").forEach(b=> b.onclick = ()=>{ span=+b.dataset.span; localStorage.setItem("tp_span",span); loadDay(); });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
+setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input")) loadDay(); }, 5*60*1000);
+(function(){ // pull to refresh
+  let y0=null, pulled=false; const tip=document.createElement("div");
+  tip.style.cssText="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);text-align:center;color:var(--mute);font-size:13px;z-index:9;display:none";
+  document.body.appendChild(tip);
+  addEventListener("touchstart", e=>{ y0 = (scrollY<=0 && !$("sheet").classList.contains("open")) ? e.touches[0].clientY : null; pulled=false; }, {passive:true});
+  addEventListener("touchmove", e=>{ if(y0===null) return; const d=e.touches[0].clientY-y0;
+    if (d>15){ tip.style.display="block"; pulled = d>80; tip.textContent = pulled ? "↻ Release to refresh" : "↓ Pull to refresh"; } }, {passive:true});
+  addEventListener("touchend", ()=>{ if(pulled){ tip.textContent="Refreshing…"; loadDay().finally(()=>{ tip.style.display="none"; }); } else tip.style.display="none"; y0=null; pulled=false; });
+})();
+
+// ---------- demo data (only with ?demo=1, for previews)
+function demoData(start){
+  const at = (dd,h,m)=>{ const x=addDays(start,dd); x.setHours(h,m,0,0); return x; };
+  const P="var(--plan)", Hm="var(--home)", F="var(--family)";
+  const events = [];
+  for (let i=0;i<7;i++){
+    events.push({title:"Job search", s:at(i,10,0), e:at(i,12,0), src:"Plan", c:P});
+    events.push({title:"Lunch", s:at(i,12,0), e:at(i,13,0), src:"Plan", c:P});
+    events.push({title:"Wardrobe: sand", s:at(i,13,45), e:at(i,15,30), src:"Plan", c:P});
+  }
+  events.push({title:"Garbage", s:at(0,18,0), e:at(0,18,2), src:"Home", c:Hm});
+  events.push({title:"Food bank", s:at(3,12,0), e:at(3,13,0), src:"Family", c:F});
+  events.push({title:"Parents' anniversary", s:at(6,0,0), allDay:true, src:"Home", c:Hm});
+  const rems = [
+    {title:"Pump aquarium water change", due:new Date(2026,9,15,13,0), dueRaw:"2026-10-15T13:00:00-05:00", uid:"d1"},
+    {title:"Call Bell about Crave", due:at(1,11,0), dueRaw:"x", uid:"d2"},
+  ];
+  marks = new Map([[`${ymd(start)} 10:00 | Job search`,"x"]]);
+  return {events, rems};
+}
+
+loadDay();
+</script>
+</body>
+</html>
