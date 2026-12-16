@@ -26,7 +26,9 @@
   input:focus{border-color:var(--plan)}
 
   header{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
-  .titleRow{display:flex;align-items:flex-end;gap:10px}
+  .titleRow{display:flex;align-items:center;gap:10px}
+  .titleRow h1{flex:none}
+  .navb{width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:20px;flex:none}
   h1{font-size:30px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
   .sub{color:var(--mute);font-size:14px;margin-top:3px}
   .nav{display:flex;gap:6px}
@@ -131,6 +133,7 @@
     h1{font-size:24px}
     .sub{font-size:13px}
     .nav button{width:34px;height:34px}
+    .navb{width:40px;height:40px}
     .chips{margin-top:8px}
     .chips button{padding:5px 11px;font-size:14px}
     main{padding:2px 14px}
@@ -143,15 +146,13 @@
 </head>
 <body>
 <header>
-  <div class="titleRow">
-    <div style="flex:1">
+  <div class="titleRow"><!-- arrows on both sides of the title, top left: the right corner sits under the Duo camera strip (Dec 15) -->
+    <button id="prev" class="navb" aria-label="Previous">‹</button>
+    <div style="min-width:0">
       <h1 id="title">Today</h1>
       <div class="sub" id="sub">…</div>
     </div>
-    <div class="nav">
-      <button id="prev" aria-label="Previous">‹</button>
-      <button id="next" aria-label="Next">›</button>
-    </div>
+    <button id="next" class="navb" aria-label="Next">›</button>
   </div>
   <div class="chips">
     <button class="chip" data-span="1">Day</button>
@@ -194,7 +195,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-15.2";
+const VERSION = "2026-12-15.4";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -223,7 +224,8 @@ let marks = new Map();                    // key -> uid
   const m = location.hash.match(/k=([^&]+)/);
   if (m){ localStorage.setItem("tp_key", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname); }
 })();
-let KEY = localStorage.getItem("tp_key") || (DEMO ? "demo" : null); // old long-lived key (still works)
+localStorage.removeItem("tp_key"); // old secret-link key no longer used: every phone logs in with Home Assistant (Dec 15)
+let KEY = DEMO ? "demo" : null;
 
 // ---------- Home Assistant login (Dec 15, 2026): each phone logs in with its HA user; HA keeps it logged in.
 const CLIENT = location.origin + location.pathname.replace(/index\.html$/, "");
@@ -713,7 +715,7 @@ loadDay();
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); btn.disabled = true; btn.textContent = 'Checking…'; err.textContent = '';
       const j = await post({ action: 'login', password: f.pw.value, name: f.nm.value.trim() || guess() });
-      if (j.ok && j.key) { set(j.key); location.replace(location.pathname); return; }
+      if (j.ok && j.key) { set(j.key); try { localStorage.setItem(C.store + '-dev', '1'); } catch (e) {} location.replace(location.pathname); return; }
       err.textContent = j.error || 'Something went wrong.'; btn.disabled = false; btn.textContent = 'Log in';
     });
     setTimeout(() => f.pw.focus(), 50);
@@ -754,6 +756,8 @@ loadDay();
     link.addEventListener('click', showDevices);
     const after = C.linkAfter && document.querySelector(C.linkAfter);
     if (after) after.after(link); else document.body.appendChild(link);
+    // Old icons kept a key from the old secret links: forget it, so every phone logs in with the password (Dec 15).
+    if (!C.hasKey && get()) { let dev = ''; try { dev = localStorage.getItem(C.store + '-dev'); } catch (e) {} if (!dev) set(''); }
     if (!hasKey()) showLogin();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
