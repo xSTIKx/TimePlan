@@ -123,7 +123,7 @@
   }
 
   /* Edges (Dec 15): keep content clear of the Duo's side camera strip / notch; the dark background still fills it. */
-  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  /* content runs under the iPhone Duo side strip, like MegaSaver (Dec 15) */
   .fab{right:calc(20px + env(safe-area-inset-right))}
   /* Small phones / Duo closed (~375 x 680, short): tighter so more of the day fits (Roman: "too big"). */
   @media (max-width:440px){
@@ -194,7 +194,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-14.12";
+const VERSION = "2026-12-15.1";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
