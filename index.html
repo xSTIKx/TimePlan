@@ -38,6 +38,29 @@
   .chip.on{border-color:var(--plan);color:var(--plan);box-shadow:0 0 0 1px var(--plan) inset}
   .chip.today{border-color:var(--now);color:var(--now)}
   .chip.pause{color:var(--mute)}
+  /* Plan / Done switch + Log (Dec 21) */
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+  .seg button{border:0;padding:5px 12px}
+  .seg button.on{background:color-mix(in srgb,var(--home) 16%,transparent);color:var(--home)}
+  .seg button.on.p{background:color-mix(in srgb,var(--plan) 16%,transparent);color:var(--plan)}
+  body.mdone .chip.pause{display:none}
+  .fab.logfab{right:92px;border-color:var(--home);color:var(--home);background:color-mix(in srgb,var(--home) 10%,var(--bg));box-shadow:0 0 20px -8px var(--home);font-size:24px}
+  .fab.logfab.run{box-shadow:0 0 0 3px color-mix(in srgb,var(--home) 35%,transparent),0 0 24px -4px var(--home)}
+  .lrow{width:100%;text-align:left;font:inherit;cursor:pointer;--c:var(--home)}
+  .lrow .d{font-size:12px;color:var(--mute);flex:none;font-variant-numeric:tabular-nums}
+  .runc{--c:var(--home)}
+  .runc .n:before{content:"● ";color:var(--now)}
+  .sumt{color:var(--mute);font-weight:500;font-size:13px}
+  .lform{display:grid;gap:10px}
+  .lform label{font-size:12px;color:var(--mute);display:grid;gap:4px}
+  .row3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row3 label:first-child{grid-column:1/-1}
+  .row3 input{padding:10px 8px;min-width:0}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btns button{min-height:44px;border-radius:14px;flex:1}
+  .del{border-color:#7a2d36;color:#ffb3bb}
+  .del.sure{background:#ff5d7322}
+  .linkb{border:0;color:var(--mute);text-decoration:underline;padding:8px 0;justify-self:start}
   .chip.pause.on{border-color:var(--family);color:var(--family)}
   .pchoice{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   .pchoice button{min-height:40px;padding:8px 16px;color:#f3c98b;border-color:#6b4a1a}
@@ -107,6 +130,7 @@
   .choices button{border-radius:14px;padding:12px;text-align:left}
   .choices .best{border-color:var(--home);color:var(--home)}
   .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:18px}
+.legend[hidden],.hint[hidden]{display:none}
   .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--c);margin-right:5px;vertical-align:-1px}
 
   /* All screens (Dec 15): Pro, Pro Max, iPhone Duo closed (~380 wide) + open (~890 x 626), Mac.
@@ -120,6 +144,7 @@
     body.span1 #banners{grid-area:b} body.span1 #list{grid-area:l} body.span1 #overdueSec{grid-area:o}
     body.span1 main>.legend{grid-area:g;align-self:start} body.span1 main>p.muted{grid-area:m;align-self:start}
     body.span1 #overdueSec{position:sticky;top:130px;align-self:start}
+    body.span1.mdone main{display:block;max-width:720px}
     body:not(.span1) #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px;align-items:start}
     body.span3 #list{grid-template-columns:repeat(3,minmax(0,1fr))}
     #list .day h3{margin-top:12px}
@@ -146,6 +171,8 @@
     .row .t{min-width:64px;font-size:12px}
     h3{margin:14px 0 6px}
     .fab{width:52px;height:52px;font-size:26px}
+    .fab.logfab{right:84px;font-size:21px}
+    .seg button{padding:4px 9px;font-size:14px}
   }
 </style>
 </head>
@@ -160,6 +187,7 @@
     <button id="next" class="navb" aria-label="Next">›</button>
   </div>
   <div class="chips">
+    <span class="seg"><button id="mPlan" class="p">Plan</button><button id="mDone">Done</button></span>
     <button class="chip" data-span="1">Day</button>
     <button class="chip" data-span="3">3 days</button>
     <button class="chip" data-span="7">Week</button>
@@ -181,10 +209,12 @@
     <span style="--c:var(--cFamily)"><i></i>Family</span>
     <span style="--c:var(--rem)"><i></i>Reminder</span>
   </div>
-  <p class="muted">Tap a plan item to change or delete it in Calendar. Pull down to refresh.</p>
+  <p class="muted hint">Tap a plan item to change or delete it in Calendar. Pull down to refresh.</p>
 </main>
 
 <button class="fab" id="fab" aria-label="Add to plan">＋</button>
+<button class="fab logfab" id="logFab" aria-label="Log what I'm doing">⏱</button>
+<div class="sheet" id="lsheet"><div class="grab"></div><div id="lbody"></div></div>
 <div class="sheetBg" id="sheetBg"></div>
 <div class="sheet" id="sheet">
   <div class="grab"></div>
@@ -201,7 +231,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-21.2";
+const VERSION = "2026-12-21.5";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -226,6 +256,8 @@ const REMINDERS = "todo.reminders";
 const DONE_LIST = "todo.timeplan_done";   // HA-only list of check marks; Reminders and calendars are never changed by a ✓
 let marks = new Map();                    // key -> uid
 let PAUSED = false;                       // input_boolean.plan_paused
+let MODE = localStorage.getItem("tp_mode")==="done" ? "done" : "plan";   // Plan = what to do, Done = what I logged
+let RUN = null, LOGS = new Map();
 
 (function(){
   const m = location.hash.match(/k=([^&]+)/);
@@ -339,7 +371,13 @@ const state = id => api(`/api/states/${id}`).then(s=>s.state).catch(()=> "");
 function banner(html, cls=""){ const b=document.createElement("div"); b.className="banner "+cls; b.innerHTML=html; $("banners").appendChild(b); }
 
 // ---------- calendar colors = Apple Calendar colors (Dec 21). HA reads them from the iCloud feeds every 15 min.
-function applyColors(map){ Object.entries(map||{}).forEach(([v,c])=>{ if(/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty(v,c); }); }
+function readable(hex){ // very dark calendar colors are lightened (like Apple Calendar in dark mode) so they show on the dark page
+  let [r,g,b] = [1,3,5].map(i=>parseInt(hex.substr(i,2),16));
+  const lum = (r,g,b)=>[r,g,b].map(x=>{x/=255; return x<=.03928?x/12.92:((x+.055)/1.055)**2.4;}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+  for (let i=0; i<12 && lum(r,g,b)<.2; i++){ r+=(255-r)*.15; g+=(255-g)*.15; b+=(255-b)*.15; }
+  return "#"+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,"0")).join("");
+}
+function applyColors(map){ Object.entries(map||{}).forEach(([v,c])=>{ if(/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty(v,readable(c)); }); }
 try{ applyColors(JSON.parse(localStorage.getItem("tp_colors")||"{}")); }catch(e){}
 async function loadColors(){
   const map = {};
@@ -382,12 +420,17 @@ async function loadDay(){
   $("banners").innerHTML="";
   const today0 = startOfDay(new Date());
   const isToday = sameDay(day, today0);
+  // Done view looks back: the range ends today instead of going into the future
+  if (MODE==="done" && span>1 && day<=today0 && addDays(day,span-1)>today0) day = addDays(today0, -(span-1));
   const days = Array.from({length:span}, (_,i)=>addDays(day,i));
   $("title").textContent = span>1 ? `${fmtD(day).replace(/,.*/,"")} – ${fmtD(addDays(day,span-1)).replace(/,.*/,"")}` : (isToday ? "Today" : day.toLocaleDateString([], {weekday:"long"}));
   $("sub").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : fmtLong(day);
   $("today").hidden = days.some(d=>sameDay(d,today0));
   document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
   ["span1","span3","span7"].forEach(c=>document.body.classList.toggle(c, c==="span"+span));
+  document.body.classList.toggle("mdone", MODE==="done");
+  $("mPlan").classList.toggle("on", MODE!=="done"); $("mDone").classList.toggle("on", MODE==="done");
+  document.querySelector(".legend").hidden = MODE==="done"; document.querySelector(".hint").hidden = MODE==="done";
 
   if (!KEY && !AUTH){ $("list").innerHTML=""; window.Gate && Gate.login(); return; }
   if (!DEMO){
@@ -412,6 +455,8 @@ async function loadDay(){
 
   if (DEMO) pauseUI();
   if (!DEMO) loadColors();
+  await loadRun();
+  if (MODE==="done"){ $("overdueSec").hidden = true; return loadDone(days, today0); }
   const {events, rems} = await fetchAll(day, addDays(day,span));
 
   // reminders: on their day, and overdue ones again every day from today at the same time
@@ -443,7 +488,7 @@ async function loadDay(){
      <button type="button" class="chk" style="--c:var(--mute);color:var(--mute)" data-skip="${esc("skip: "+markKey(it))}" aria-label="Not needed">✕</button>${chk(it)}</div>`).join("") +
    overdue.map(o=>
     `<div class="row" style="--c:var(--rem)"><span class="t">${fmtT(o.due)}</span>
-     <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:(()=>{const x=new Date(today0); x.setHours(o.due.getHours(),o.due.getMinutes(),0,0); return x;})(), c:"var(--rem)"})}</div>`).join("");
+     <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:o.due, c:"var(--rem)"}) /* Dec 21: tick is saved on the reminder's own due day, not today */}</div>`).join("");
 
   $("list").innerHTML = span===1 ? timeline(day, items) : days.map(d=>{
     const di = items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
@@ -556,8 +601,8 @@ document.addEventListener("click", async ev=>{
 
 // ---------- Add to plan (same check as the Siri shortcut; HA decides, nothing moves without a tap)
 function openSheet(){ $("sheet").classList.add("open"); $("sheetBg").style.display="block"; setTimeout(()=>$("what").focus(),220); }
-function closeSheet(){ $("sheet").classList.remove("open"); $("sheetBg").style.display="none"; document.activeElement?.blur(); }
-$("fab").onclick = openSheet; $("sheetBg").onclick = closeSheet;
+function closeSheet(){ $("lsheet").classList.remove("open"); $("sheet").classList.remove("open"); $("sheetBg").style.display="none"; document.activeElement?.blur(); }
+$("fab").onclick = ()=> MODE==="done" ? editLog(null) : openSheet(); $("sheetBg").onclick = closeSheet;
 
 $("addForm").addEventListener("submit", async ev=>{
   ev.preventDefault();
@@ -592,6 +637,139 @@ async function choose(line){
     }
   }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
 }
+
+// ---------- Done view + Log (Dec 21): what Roman logged (calendar.romans_day, Local Calendar in HA). Every entry can be edited or deleted.
+const LOGCAL = "calendar.romans_day";
+function setMode(m){ MODE=m; if (m==="plan" && day < startOfDay(new Date())) day = startOfDay(new Date()); localStorage.setItem("tp_mode",m); loadDay(); }
+$("mPlan").onclick = ()=> setMode("plan"); $("mDone").onclick = ()=> setMode("done");
+function dur(ms){ const m = Math.max(0, Math.round(ms/60000)); return m>=60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`; }
+function naive(d, t){ return `${d}T${t}:00`; }
+async function loadRun(){
+  try{
+    if (DEMO){ RUN = {task:"Sand wardrobe", started:new Date(Date.now()-25*60000), raw:""}; }
+    else {
+      const [t, st] = await Promise.all([state("input_text.time_log_task"), state("input_text.time_log_started")]);
+      RUN = (t && !["unknown","unavailable"].includes(t) && st && !isNaN(Date.parse(st))) ? {task:t, started:parseHaLocal(st), raw:st} : null;
+    }
+  }catch(e){ RUN = null; }
+  $("logFab").classList.toggle("run", !!RUN);
+}
+async function loadDone(days, today0){
+  let evs = [];
+  try{
+    evs = DEMO ? demoLogs(days[0]) : (await api(`/api/calendars/${LOGCAL}?start=${encodeURIComponent(days[0].toISOString())}&end=${encodeURIComponent(addDays(days[days.length-1],1).toISOString())}`));
+  }catch(e){ banner(`Couldn't read Roman's day: ${esc(e.message)}`,"err"); }
+  LOGS = new Map();
+  const items = evs.map(e=>{
+    const allDay = !!e.start.date;
+    const it = {uid:e.uid, title:(e.summary||"").trim(), allDay,
+      s: allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime),
+      e: allDay ? new Date(e.end.date+"T00:00:00") : parseHaLocal(e.end.dateTime)};
+    LOGS.set(it.uid, it); return it;
+  });
+  const now = new Date();
+  $("list").innerHTML = days.filter(d=> d<=today0).map(d=>{ // future days: nothing done yet, so not shown
+    const di = items.filter(it=> it.allDay ? (startOfDay(it.s)<=d && d<it.e) : sameDay(it.s,d)).sort((a,b)=>(b.allDay-a.allDay)||(a.s-b.s));
+    const run = RUN && sameDay(d, today0) ? RUN : null;
+    const total = di.filter(x=>!x.allDay).reduce((n,x)=>n+(x.e-x.s),0) + (run ? now-run.started : 0);
+    const rows = di.map(it=> it.allDay
+      ? `<button type="button" class="row lrow" data-log="${esc(it.uid)}" style="--c:var(--mute)"><span class="t">All day</span><span class="s"><div class="n">${esc(it.title)}</div></span></button>`
+      : `<button type="button" class="row lrow" data-log="${esc(it.uid)}"><span class="t">${fmtT(it.s)}–${fmtT(it.e)}</span><span class="s"><div class="n">${esc(it.title)}</div></span><span class="d">${dur(it.e-it.s)}</span></button>`).join("")
+      + (run ? `<button type="button" class="row lrow runc" data-run="1"><span class="t">${fmtT(run.started)}–now</span><span class="s"><div class="n">${esc(run.task)}</div><div class="src">running</div></span><span class="d">${dur(now-run.started)}</span></button>` : "");
+    return `<section class="day"><h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}${total?` <span class="sumt">· ${dur(total)}</span>`:""}</h3>` +
+      (rows || '<p class="muted">Nothing logged.</p>') + `</section>`;
+  }).join("");
+  if (!$("list").innerHTML) $("list").innerHTML = '<p class="muted">Nothing done yet: these days are still ahead.</p>';
+  if (span===1) $("sub").textContent = `${fmtLong(day)} · what I did`;
+}
+function demoLogs(d0){ const f=(h,m)=>{const x=new Date(d0); x.setHours(h,m,0,0); return x;}, iso=x=>`${ymd(x)}T${hm(x)}:00-05:00`;
+  return [["Dogs + bathroom",9,5,9,40],["Job search: 3 applications",10,2,11,48],["Lunch",11,50,12,35]].map(([t,a,b,c,e],i)=>({uid:"demo"+i, summary:t, start:{dateTime:iso(f(a,b))}, end:{dateTime:iso(f(c,e))}})); }
+
+function openL(html){ $("lbody").innerHTML = html; $("lsheet").classList.add("open"); $("sheetBg").style.display="block"; }
+// ⏱ Log: same as the Log shortcut (script.time_log): starting a new task saves the running one
+$("logFab").onclick = ()=>{
+  const now = new Date();
+  openL(`<form class="lform" id="logForm" autocomplete="off">
+    ${RUN ? `<div class="row runc" style="margin:0"><span class="s"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(now-RUN.started)}</div></span>
+      <button type="button" class="done" style="--c:var(--now)" id="logStop">Stop</button></div>` : ""}
+    <input id="logWhat" placeholder="${RUN?"Switch to… (saves the one above)":"What are you doing now?"}" required>
+    <button class="primary" type="submit" style="--plan:var(--home)">▶ Start</button>
+    ${RUN ? `<button type="button" class="linkb" id="logEditRun">Change name or start time</button>` : ""}
+    <button type="button" class="linkb" id="logPast">+ Add something I already did</button>
+  </form><div id="logOut"></div>`);
+  setTimeout(()=>$("logWhat").focus(),220);
+  $("logForm").onsubmit = ev=>{ ev.preventDefault(); logSend($("logWhat").value.trim()); };
+  if (RUN){ $("logStop").onclick = ()=> logSend("done"); $("logEditRun").onclick = editRun; }
+  $("logPast").onclick = ()=> editLog(null);
+};
+async function logSend(text){
+  if (!text) return;
+  $("logOut").innerHTML = '<p class="muted">Saving…</p>';
+  try{
+    if (!DEMO) await svc("script","time_log",{text});
+    const msg = DEMO ? "✅ Saved" : await state("sensor.time_log_confirm");
+    closeSheet(); await loadDay(); if (msg) banner(esc(msg),"ok");
+  }catch(e){ $("logOut").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+}
+function editRun(){
+  openL(`<form class="lform" id="runForm" autocomplete="off">
+    <label>What<input id="rName" value="${esc(RUN.task)}" required></label>
+    <label>Started<input id="rStart" type="time" value="${hm(RUN.started)}" required></label>
+    <div class="btns"><button type="button" id="rCancel">Cancel</button><button class="primary" type="submit">Save</button></div>
+  </form><div id="logOut"></div>`);
+  $("rCancel").onclick = closeSheet;
+  $("runForm").onsubmit = async ev=>{ ev.preventDefault();
+    const [h,m] = $("rStart").value.split(":").map(Number); const s = new Date(RUN.started); s.setHours(h,m,0,0);
+    if (s > new Date()){ $("logOut").innerHTML='<div class="banner err">Start can\'t be in the future.</div>'; return; }
+    const off = (RUN.raw.match(/([+-]\d\d:\d\d|Z)$/)||["-05:00"])[0];
+    try{
+      if (!DEMO) await Promise.all([
+        svc("input_text","set_value",{entity_id:"input_text.time_log_task", value:$("rName").value.trim().slice(0,250)}),
+        svc("input_text","set_value",{entity_id:"input_text.time_log_started", value:`${ymd(s)}T${hm(s)}:00${off}`})]);
+      closeSheet(); loadDay();
+    }catch(e){ $("logOut").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  };
+}
+// edit / add / delete one logged entry
+function editLog(uid){
+  const it = uid ? LOGS.get(uid) : null, now = new Date();
+  const s = it ? it.s : (sameDay(day,now) ? new Date(+now - 30*60000) : (()=>{const x=new Date(day); x.setHours(12,0,0,0); return x;})());
+  const e = it ? it.e : (sameDay(day,now) ? now : new Date(+s + 30*60000));
+  openL(`<form class="lform" id="editForm" autocomplete="off">
+    <label>What${it?"":" did you do?"}<input id="eName" value="${esc(it?it.title:"")}" required></label>
+    ${it && it.allDay ? "" : `<div class="row3"><label>Day<input id="eDay" type="date" value="${ymd(s)}" required></label>
+      <label>From<input id="eFrom" type="time" value="${hm(s)}" required></label><label>To<input id="eTo" type="time" value="${hm(e)}" required></label></div>`}
+    <div class="btns">${it?`<button type="button" class="del" id="eDel">Delete</button>`:""}<button type="button" id="eCancel">Cancel</button><button class="primary" type="submit">${it?"Save":"Add"}</button></div>
+  </form><div id="logOut"></div>`);
+  if (!it) setTimeout(()=>$("eName").focus(),220);
+  $("eCancel").onclick = closeSheet;
+  const out = m => { $("logOut").innerHTML = `<div class="banner err" style="margin-top:10px">${esc(m)}</div>`; };
+  if (it) $("eDel").onclick = async ()=>{
+    const b = $("eDel");
+    if (!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "Tap again to delete"; return; }
+    b.disabled = true;
+    try{ if (!DEMO){ const [r] = await haWs([{type:"calendar/event/delete", entity_id:LOGCAL, uid:it.uid}]); if (!r.success) throw new Error(r.error?.message||"Not deleted"); }
+      closeSheet(); loadDay(); }catch(err){ b.disabled=false; out(err.message); }
+  };
+  $("editForm").onsubmit = async ev=>{ ev.preventDefault();
+    const name = $("eName").value.trim(); if (!name) return;
+    try{
+      if (it && it.allDay){ if (!DEMO){ const [r] = await haWs([{type:"calendar/event/update", entity_id:LOGCAL, uid:it.uid, event:{summary:name, dtstart:ymd(it.s), dtend:ymd(it.e)}}]); if (!r.success) throw new Error(r.error?.message||"Not saved"); } }
+      else {
+        const dd = $("eDay").value, f = $("eFrom").value, t = $("eTo").value;
+        if (!dd || !f || !t) return out("Fill in day and times.");
+        if (t <= f) return out("'To' must be after 'From'.");
+        if (DEMO){} else if (it){ const [r] = await haWs([{type:"calendar/event/update", entity_id:LOGCAL, uid:it.uid, event:{summary:name, dtstart:naive(dd,f), dtend:naive(dd,t)}}]); if (!r.success) throw new Error(r.error?.message||"Not saved"); }
+        else await svc("calendar","create_event",{entity_id:LOGCAL, summary:name, start_date_time:`${dd} ${f}:00`, end_date_time:`${dd} ${t}:00`});
+      }
+      closeSheet(); loadDay();
+    }catch(err){ out(err.message); }
+  };
+}
+document.addEventListener("click", ev=>{
+  const b = ev.target.closest("button[data-log],button[data-run]"); if (!b) return;
+  ev.preventDefault(); b.dataset.run ? editRun() : editLog(b.dataset.log);
+});
 
 // ---------- navigation + refresh
 // ---------- Pause / resume (same script as the Skip day shortcut: script.plan_skip)
