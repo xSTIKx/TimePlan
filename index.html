@@ -194,9 +194,8 @@
     <button id="next" class="navb" aria-label="Next">›</button>
   </div>
   <div class="chips">
-    <span class="seg"><button id="mPlan" class="p">Plan</button><button id="mDone">Done</button></span>
-    <button class="chip" data-span="1">Day</button>
-    <button class="chip" data-span="7">Week</button>
+    <button class="chip" id="modeBtn">Done</button>
+    <button class="chip" id="spanBtn">Week</button>
     <button class="chip today" id="today" hidden>Back to today</button>
     <button class="chip pause" id="pauseBtn" hidden></button>
   </div>
@@ -238,7 +237,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-21.8";
+const VERSION = "2026-12-21.9";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -433,10 +432,10 @@ async function loadDay(){
   $("title").textContent = span>1 ? `${fmtD(day).replace(/,.*/,"")} – ${fmtD(addDays(day,span-1)).replace(/,.*/,"")}` : (isToday ? "Today" : day.toLocaleDateString([], {weekday:"long"}));
   $("sub").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : fmtLong(day);
   $("today").hidden = days.some(d=>sameDay(d,today0));
-  document.querySelectorAll("[data-span]").forEach(b=>b.classList.toggle("on", +b.dataset.span===span));
+  $("spanBtn").textContent = span===1 ? "Week" : "Day";   // Dec 21: one toggle, shows where a tap takes you
   ["span1","span3","span7"].forEach(c=>document.body.classList.toggle(c, c==="span"+span));
   document.body.classList.toggle("mdone", MODE==="done");
-  $("mPlan").classList.toggle("on", MODE!=="done"); $("mDone").classList.toggle("on", MODE==="done");
+  $("modeBtn").textContent = MODE==="done" ? "Plan" : "Done";
   document.querySelector(".legend").hidden = MODE==="done"; document.querySelector(".hint").hidden = MODE==="done";
 
   if (!KEY && !AUTH){ $("list").innerHTML=""; window.Gate && Gate.login(); return; }
@@ -648,7 +647,7 @@ async function choose(line){
 // ---------- Done view + Log (Dec 21): what Roman logged (calendar.romans_day, Local Calendar in HA). Every entry can be edited or deleted.
 const LOGCAL = "calendar.romans_day";
 function setMode(m){ MODE=m; if (m==="plan" && day < startOfDay(new Date())) day = startOfDay(new Date()); localStorage.setItem("tp_mode",m); loadDay(); }
-$("mPlan").onclick = ()=> setMode("plan"); $("mDone").onclick = ()=> setMode("done");
+$("modeBtn").onclick = ()=> setMode(MODE==="done" ? "plan" : "done");
 function dur(ms){ const m = Math.max(0, Math.round(ms/60000)); return m>=60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`; }
 function naive(d, t){ return `${d}T${t}:00`; }
 async function loadRun(){
@@ -827,7 +826,7 @@ $("pauseBtn").onclick = async ()=>{
 $("prev").onclick = ()=>{ day = addDays(day,-span); loadDay(); };
 $("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
 $("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
-document.querySelectorAll("[data-span]").forEach(b=> b.onclick = ()=>{ span=+b.dataset.span; localStorage.setItem("tp_span",span); loadDay(); });
+$("spanBtn").onclick = ()=>{ span = span===1 ? 7 : 1; localStorage.setItem("tp_span",span); loadDay(); };
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
 setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input")) loadDay(); }, 5*60*1000);
 (function(){ // pull to refresh
