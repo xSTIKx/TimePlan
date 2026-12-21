@@ -11,7 +11,8 @@
   :root{
     --bg:#0c0e15; --bg2:#12151f; --card:#161a26; --line:#222839; --hour:#1a1f2d;
     --text:#e8ebf4; --mute:#7f88a3; --dim:#4f5772;
-    --plan:#6f8dff; --home:#4fd18b; --family:#f0a960; --rem:#e08ae0; --now:#ff5d73; --warn:#ff7a6b;
+    --plan:#6f8dff; --home:#4fd18b; --family:#f0a960;
+    --cPlan:var(--plan); --cHome:var(--home); --cFamily:var(--family); /* calendar colors: replaced by the Apple Calendar colors (HA sensor.calendar_color_*) */ --rem:#e08ae0; --now:#ff5d73; --warn:#ff7a6b;
     --hourH:64px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -36,6 +37,10 @@
   .chips{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
   .chip.on{border-color:var(--plan);color:var(--plan);box-shadow:0 0 0 1px var(--plan) inset}
   .chip.today{border-color:var(--now);color:var(--now)}
+  .chip.pause{color:var(--mute)}
+  .chip.pause.on{border-color:var(--family);color:var(--family)}
+  .pchoice{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .pchoice button{min-height:40px;padding:8px 16px;color:#f3c98b;border-color:#6b4a1a}
 
   main{padding:4px 18px;max-width:640px;margin:0 auto}
   .banner{border:1px solid #6b4a1a;color:#f3c98b;border-radius:14px;padding:11px 14px;margin-bottom:10px;background:#f0a9600d}
@@ -159,6 +164,7 @@
     <button class="chip" data-span="3">3 days</button>
     <button class="chip" data-span="7">Week</button>
     <button class="chip today" id="today" hidden>Back to today</button>
+    <button class="chip pause" id="pauseBtn" hidden></button>
   </div>
 </header>
 
@@ -170,9 +176,9 @@
   </section>
   <div id="list"><p class="muted">Loading…</p></div>
   <div class="legend">
-    <span style="--c:var(--plan)"><i></i>Plan</span>
-    <span style="--c:var(--home)"><i></i>Home</span>
-    <span style="--c:var(--family)"><i></i>Family</span>
+    <span style="--c:var(--cPlan)"><i></i>Plan</span>
+    <span style="--c:var(--cHome)"><i></i>Home</span>
+    <span style="--c:var(--cFamily)"><i></i>Family</span>
     <span style="--c:var(--rem)"><i></i>Reminder</span>
   </div>
   <p class="muted">Tap a plan item to change or delete it in Calendar. Pull down to refresh.</p>
@@ -195,7 +201,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-15.5";
+const VERSION = "2026-12-21.2";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -212,13 +218,14 @@ const DEMO = /[?&]demo=1/.test(location.search);
 
 const HA = "https://homeassistant.tail8c8f58.ts.net";
 const CALS = [
-  {id:"calendar.time_management", src:"Plan",   c:"var(--plan)",   edit:true},
-  {id:"calendar.home",            src:"Home",   c:"var(--home)"},
-  {id:"calendar.family",          src:"Family", c:"var(--family)"},
+  {id:"calendar.time_management", src:"Plan",   c:"var(--cPlan)",   edit:true, color:"sensor.calendar_color_time_management", v:"--cPlan"},
+  {id:"calendar.home",            src:"Home",   c:"var(--cHome)", color:"sensor.calendar_color_home", v:"--cHome"},
+  {id:"calendar.family",          src:"Family", c:"var(--cFamily)", color:"sensor.calendar_color_family", v:"--cFamily"},
 ];
 const REMINDERS = "todo.reminders";
 const DONE_LIST = "todo.timeplan_done";   // HA-only list of check marks; Reminders and calendars are never changed by a ✓
 let marks = new Map();                    // key -> uid
+let PAUSED = false;                       // input_boolean.plan_paused
 
 (function(){
   const m = location.hash.match(/k=([^&]+)/);
@@ -315,7 +322,7 @@ function parseHaLocal(s){ // HA wall-clock time (Winnipeg); the offset is ignore
 function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function hm(d){ return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-function markKey(it){ return `${ymd(it.s)} ${it.allDay?"all day":hm(it.s)} | ${it.uid||it.fromMark?"⏰ ":""}${it.title.replace(/^🔁\s*/,"")}`; }
+function markKey(it){ return `${ymd(it.s)} ${it.allDay?"all day":hm(it.s)} | ${it.uid||it.fromMark?"⏰ ":""}${String(it.title).replace(/^🔁\s*/,"").replace(/\s+/g," ").trim()}`; } // HA trims to-do names; iCloud titles often end with a space (Dec 21 fix)
 function parseMark(k){ const m = k.match(/^(\d{4})-(\d\d)-(\d\d) (all day|(\d\d):(\d\d)) \| (.*)$/); if(!m) return null;
   return {s:new Date(+m[1],m[2]-1,+m[3],m[5]?+m[5]:0,m[6]?+m[6]:0), allDay:!m[5], title:m[7]}; }
 function calshow(d){ return "calshow:" + Math.floor((d.getTime() - Date.UTC(2001,0,1))/1000); }
@@ -331,6 +338,15 @@ const svc = (domain, service, data, ret) =>
 const state = id => api(`/api/states/${id}`).then(s=>s.state).catch(()=> "");
 function banner(html, cls=""){ const b=document.createElement("div"); b.className="banner "+cls; b.innerHTML=html; $("banners").appendChild(b); }
 
+// ---------- calendar colors = Apple Calendar colors (Dec 21). HA reads them from the iCloud feeds every 15 min.
+function applyColors(map){ Object.entries(map||{}).forEach(([v,c])=>{ if(/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty(v,c); }); }
+try{ applyColors(JSON.parse(localStorage.getItem("tp_colors")||"{}")); }catch(e){}
+async function loadColors(){
+  const map = {};
+  await Promise.all(CALS.map(async c=>{ const v = await state(c.color); if (v) map[c.v] = v; }));
+  applyColors(map); localStorage.setItem("tp_colors", JSON.stringify(map));
+}
+
 // ---------- data
 async function fetchAll(start, end){
   if (DEMO) return demoData(start);
@@ -344,7 +360,7 @@ async function fetchAll(start, end){
       const allDay = !!e.start.date;
       const s = allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime);
       const en = allDay ? null : parseHaLocal(e.end.dateTime);
-      events.push({title:e.summary, s, e:en, allDay, src:e.cal.src, c:e.cal.c});
+      events.push({title:(e.summary||"").trim(), s, e:en, allDay, src:e.cal.src, c:e.cal.c});
     }); else banner(`Couldn't read ${esc(CALS[i].src)}: ${esc(r.reason.message)}`, "err");
   });
   let rems = [];
@@ -385,13 +401,17 @@ async function loadDay(){
       return;
     }
     try{
-      if (await state("input_boolean.plan_paused")==="on"){
+      PAUSED = await state("input_boolean.plan_paused")==="on";
+      pauseUI();
+      if (PAUSED){
         const why = await state("input_text.plan_pause_reason");
-        banner(`⏸ Plan paused${why?` (${esc(why)})`:""}. Say <b>back</b> in Skip day to resume.`);
+        banner(`⏸ Plan paused${why?` (${esc(why)})`:""}. Nudges are off.`);
       }
     }catch(e){}
   }
 
+  if (DEMO) pauseUI();
+  if (!DEMO) loadColors();
   const {events, rems} = await fetchAll(day, addDays(day,span));
 
   // reminders: on their day, and overdue ones again every day from today at the same time
@@ -399,10 +419,7 @@ async function loadDay(){
   const overdue = rems.filter(r=>r.due < today0).sort((a,b)=>a.due-b.due);
   rems.forEach(r=> days.forEach(d=>{
     if (sameDay(r.due,d)) items.push({title:r.title, s:r.due, pin:true, c:"var(--rem)", src:"Reminder", uid:r.uid, dueRaw:r.dueRaw});
-    else if (r.due < today0 && sameDay(d, today0)){ // overdue: only on today (it comes back tomorrow by itself if still not done)
-      const s = new Date(d); s.setHours(r.due.getHours(), r.due.getMinutes(), 0, 0);
-      items.push({title:"🔁 "+r.title, s, pin:true, c:"var(--rem)", src:"since "+fmtD(r.due), uid:r.uid, dueRaw:r.dueRaw});
-    }
+    // overdue ones: only in "Still not done", not a second time in the day (Dec 21: less clutter)
   }));
 
   const shown = new Set(items.map(markKey));
@@ -417,21 +434,7 @@ async function loadDay(){
     if (di.length) $("sub").textContent = `${fmtLong(day)} · ${n} of ${di.length} done`;
   }
 
-  // forgotten Home/Family items: unticked ones from earlier days come back today until ticked (tracking starts Dec 14 2026)
-  let carry = [];
-  if (days.some(d=>sameDay(d,today0)) && !DEMO){
-    const from = new Date(Math.max(+addDays(today0,-14), +new Date(2026,11,14)));
-    if (from < today0){
-      const res = await Promise.allSettled(CALS.filter(c=>c.src!=="Plan").map(c =>
-        api(`/api/calendars/${c.id}?start=${encodeURIComponent(from.toISOString())}&end=${encodeURIComponent(today0.toISOString())}`).then(evs=>evs.map(e=>({...e,cal:c})))));
-      res.forEach(r=>{ if (r.status==="fulfilled") r.value.forEach(e=>{
-        if (e.start.date) return;
-        const it = {title:e.summary, s:parseHaLocal(e.start.dateTime), e:parseHaLocal(e.end.dateTime), src:e.cal.src, c:e.cal.c};
-        if (it.s < today0 && !isDone(it) && !marks.has("skip: "+markKey(it))) carry.push(it);
-      }); });
-      carry.sort((a,b)=>a.s-b.s);
-    }
-  }
+  const carry = []; // Dec 21: past calendar events stay on their own day; only Reminders carry over (Roman, Dec 14)
 
   $("overdueSec").hidden = !overdue.length && !carry.length;
   $("overdue").innerHTML = carry.map(it=>
@@ -591,6 +594,26 @@ async function choose(line){
 }
 
 // ---------- navigation + refresh
+// ---------- Pause / resume (same script as the Skip day shortcut: script.plan_skip)
+function pauseUI(){ const b=$("pauseBtn"); b.hidden=false; b.classList.toggle("on",PAUSED); b.textContent = PAUSED ? "▶ Resume" : "⏸ Pause"; }
+$("pauseBtn").onclick = async ()=>{
+  const b=$("pauseBtn");
+  if (!PAUSED){
+    $("banners").innerHTML="";
+    banner(`Pause the plan? Nudges stop until you resume.<div class="pchoice"><button data-why="sick">Sick</button><button data-why="day off">Day off</button><button data-why="">Cancel</button></div>`);
+    $("banners").querySelectorAll("[data-why]").forEach(x=> x.onclick = async ()=>{
+      if (!x.dataset.why){ $("banners").innerHTML=""; return; }
+      x.parentNode.querySelectorAll("button").forEach(y=>y.disabled=true);
+      try{ if(!DEMO) await svc("script","plan_skip",{text:x.dataset.why}); PAUSED=true; loadDay(); }
+      catch(e){ banner(esc(e.message),"err"); }
+    });
+    window.scrollTo(0,0); return;
+  }
+  b.disabled=true; b.textContent="…";
+  try{ if(!DEMO) await svc("script","plan_skip",{text:"back"}); PAUSED=false; await loadDay(); banner("▶ Plan resumed. Nudges are on again.","ok"); }
+  catch(e){ banner(esc(e.message),"err"); }
+  b.disabled=false; pauseUI();
+};
 $("prev").onclick = ()=>{ day = addDays(day,-span); loadDay(); };
 $("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
 $("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
@@ -610,7 +633,7 @@ setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input
 // ---------- demo data (only with ?demo=1, for previews)
 function demoData(start){
   const at = (dd,h,m)=>{ const x=addDays(start,dd); x.setHours(h,m,0,0); return x; };
-  const P="var(--plan)", Hm="var(--home)", F="var(--family)";
+  const P="var(--cPlan)", Hm="var(--cHome)", F="var(--cFamily)";
   const events = [];
   for (let i=0;i<7;i++){
     events.push({title:"Job search", s:at(i,10,0), e:at(i,12,0), src:"Plan", c:P});
