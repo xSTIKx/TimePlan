@@ -49,7 +49,12 @@
   .lrow{width:100%;text-align:left;font:inherit;cursor:pointer;--c:var(--home)}
   .lrow .d{font-size:12px;color:var(--mute);flex:none;font-variant-numeric:tabular-nums}
   .runc{--c:var(--home)}
+  #nowbar .row{margin-bottom:10px}
   .runc .n:before{content:"● ";color:var(--now)}
+  .nbtn{display:flex;flex-direction:column;gap:6px;flex:none}
+  .lsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lsplit button{border-radius:14px;padding:11px 8px;font-weight:650;min-height:44px}
+  .tagq{color:var(--family)} .tagi{color:var(--mute)}
   .sumt{color:var(--mute);font-weight:500;font-size:13px}
   .lform{display:grid;gap:10px}
   .lform label{font-size:12px;color:var(--mute);display:grid;gap:4px}
@@ -140,7 +145,8 @@
     header{padding-left:max(18px,calc((100vw - 1100px)/2));padding-right:max(18px,calc((100vw - 1100px)/2))}
     main{max-width:1100px}
     body.span1 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:26px;align-content:start;
-      grid-template-areas:"b b" "l o" "l g" "l m" "l ."}
+      grid-template-areas:"b b" "n n" "l o" "l g" "l m" "l ."}
+    body.span1 #nowbar{grid-area:n}
     body.span1 #banners{grid-area:b} body.span1 #list{grid-area:l} body.span1 #overdueSec{grid-area:o}
     body.span1 main>.legend{grid-area:g;align-self:start} body.span1 main>p.muted{grid-area:m;align-self:start}
     body.span1 #overdueSec{position:sticky;top:130px;align-self:start}
@@ -173,6 +179,7 @@
     .fab{width:52px;height:52px;font-size:26px}
     .fab.logfab{right:84px;font-size:21px}
     .seg button{padding:4px 9px;font-size:14px}
+    .chip.pause:not(.on) .pl{display:none} /* narrow: just the ⏸ icon so the chips stay on one line */
   }
 </style>
 </head>
@@ -189,7 +196,6 @@
   <div class="chips">
     <span class="seg"><button id="mPlan" class="p">Plan</button><button id="mDone">Done</button></span>
     <button class="chip" data-span="1">Day</button>
-    <button class="chip" data-span="3">3 days</button>
     <button class="chip" data-span="7">Week</button>
     <button class="chip today" id="today" hidden>Back to today</button>
     <button class="chip pause" id="pauseBtn" hidden></button>
@@ -198,6 +204,7 @@
 
 <main>
   <div id="banners"></div>
+  <div id="nowbar"></div>
   <section id="overdueSec" hidden>
     <h2>Still not done</h2>
     <div id="overdue"></div>
@@ -231,7 +238,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-21.5";
+const VERSION = "2026-12-21.7";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -339,7 +346,7 @@ window.GATE = {
 
 const $ = id => document.getElementById(id);
 let day = startOfDay(new Date());
-let span = +(localStorage.getItem("tp_span")||1);
+let span = +(localStorage.getItem("tp_span")||1); if (span!==1 && span!==7) span = 1; // "3 days" removed Dec 21 (Roman)
 
 function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
@@ -646,13 +653,20 @@ function dur(ms){ const m = Math.max(0, Math.round(ms/60000)); return m>=60 ? `$
 function naive(d, t){ return `${d}T${t}:00`; }
 async function loadRun(){
   try{
-    if (DEMO){ RUN = {task:"Sand wardrobe", started:new Date(Date.now()-25*60000), raw:""}; }
+    if (DEMO){ RUN = {task:"Coffee pod stand", started:new Date(Date.now()-6*60000), raw:"", hold:"Job search"}; }
     else {
-      const [t, st] = await Promise.all([state("input_text.time_log_task"), state("input_text.time_log_started")]);
-      RUN = (t && !["unknown","unavailable"].includes(t) && st && !isNaN(Date.parse(st))) ? {task:t, started:parseHaLocal(st), raw:st} : null;
+      const [t, st, h] = await Promise.all([state("input_text.time_log_task"), state("input_text.time_log_started"), state("input_text.time_log_hold")]);
+      RUN = (t && !["unknown","unavailable"].includes(t) && st && !isNaN(Date.parse(st))) ? {task:t, started:parseHaLocal(st), raw:st, hold:["unknown","unavailable"].includes(h)?"":h} : null;
     }
   }catch(e){ RUN = null; }
   $("logFab").classList.toggle("run", !!RUN);
+  // what's running now, on top of both views (Dec 21: Roman couldn't see his running task in Plan)
+  $("nowbar").innerHTML = RUN ? `<div class="row runc"><span class="t">Now</span><span class="s"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(new Date()-RUN.started)}${RUN.hold?` · ⏸ <b>${esc(RUN.hold)}</b> on hold`:""}</div></span>
+    <span class="nbtn">${RUN.hold?`<button type="button" class="done" style="--c:var(--home)" data-stop="done">Back to it</button><button type="button" class="done" style="--c:var(--now)" data-stop="stop_all">Stop all</button>`
+      :`<button type="button" class="done" style="--c:var(--now)" data-stop="done">Stop</button>`}</span></div>` : "";
+  $("nowbar").querySelectorAll("[data-stop]").forEach(b=> b.onclick = async ()=>{ b.disabled = true; b.textContent="…";
+    try{ await logCall("done", b.dataset.stop==="stop_all" ? "stop_all" : "switch"); }
+    catch(e){ b.disabled=false; banner(esc(e.message),"err"); } });
 }
 async function loadDone(days, today0){
   let evs = [];
@@ -662,7 +676,7 @@ async function loadDone(days, today0){
   LOGS = new Map();
   const items = evs.map(e=>{
     const allDay = !!e.start.date;
-    const it = {uid:e.uid, title:(e.summary||"").trim(), allDay,
+    const it = {uid:e.uid, title:(e.summary||"").trim(), allDay, tag:(e.description||"").trim(),
       s: allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime),
       e: allDay ? new Date(e.end.date+"T00:00:00") : parseHaLocal(e.end.dateTime)};
     LOGS.set(it.uid, it); return it;
@@ -674,8 +688,8 @@ async function loadDone(days, today0){
     const total = di.filter(x=>!x.allDay).reduce((n,x)=>n+(x.e-x.s),0) + (run ? now-run.started : 0);
     const rows = di.map(it=> it.allDay
       ? `<button type="button" class="row lrow" data-log="${esc(it.uid)}" style="--c:var(--mute)"><span class="t">All day</span><span class="s"><div class="n">${esc(it.title)}</div></span></button>`
-      : `<button type="button" class="row lrow" data-log="${esc(it.uid)}"><span class="t">${fmtT(it.s)}–${fmtT(it.e)}</span><span class="s"><div class="n">${esc(it.title)}</div></span><span class="d">${dur(it.e-it.s)}</span></button>`).join("")
-      + (run ? `<button type="button" class="row lrow runc" data-run="1"><span class="t">${fmtT(run.started)}–now</span><span class="s"><div class="n">${esc(run.task)}</div><div class="src">running</div></span><span class="d">${dur(now-run.started)}</span></button>` : "");
+      : `<button type="button" class="row lrow" data-log="${esc(it.uid)}"><span class="t">${fmtT(it.s)}–${fmtT(it.e)}</span><span class="s"><div class="n">${esc(it.title)}</div>${/quick|interrupted|continued/.test(it.tag)?`<div class="src ${/quick/.test(it.tag)?"tagq":"tagi"}">${esc(it.tag)}</div>`:""}</span><span class="d">${dur(it.e-it.s)}</span></button>`).join("")
+      + (run ? `<button type="button" class="row lrow runc" data-run="1"><span class="t">${fmtT(run.started)}–now</span><span class="s"><div class="n">${esc(run.task)}</div><div class="src">running${run.hold?` · ⏸ ${esc(run.hold)} on hold`:""}</div></span><span class="d">${dur(now-run.started)}</span></button>` : "");
     return `<section class="day"><h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}${total?` <span class="sumt">· ${dur(total)}</span>`:""}</h3>` +
       (rows || '<p class="muted">Nothing logged.</p>') + `</section>`;
   }).join("");
@@ -683,7 +697,7 @@ async function loadDone(days, today0){
   if (span===1) $("sub").textContent = `${fmtLong(day)} · what I did`;
 }
 function demoLogs(d0){ const f=(h,m)=>{const x=new Date(d0); x.setHours(h,m,0,0); return x;}, iso=x=>`${ymd(x)}T${hm(x)}:00-05:00`;
-  return [["Dogs + bathroom",9,5,9,40],["Job search: 3 applications",10,2,11,48],["Lunch",11,50,12,35]].map(([t,a,b,c,e],i)=>({uid:"demo"+i, summary:t, start:{dateTime:iso(f(a,b))}, end:{dateTime:iso(f(c,e))}})); }
+  return [["Dogs + bathroom",9,5,9,40,""],["Job search",10,0,10,40,"interrupted"],["Coffee pod stand",10,40,10,55,"quick task"],["Job search",10,55,11,48,"continued"],["Lunch",11,50,12,35,""]].map(([t,a,b,c,e,g],i)=>({uid:"demo"+i, summary:t, description:g, start:{dateTime:iso(f(a,b))}, end:{dateTime:iso(f(c,e))}})); }
 
 function openL(html){ $("lbody").innerHTML = html; $("lsheet").classList.add("open"); $("sheetBg").style.display="block"; }
 // ⏱ Log: same as the Log shortcut (script.time_log): starting a new task saves the running one
@@ -691,25 +705,30 @@ $("logFab").onclick = ()=>{
   const now = new Date();
   openL(`<form class="lform" id="logForm" autocomplete="off">
     ${RUN ? `<div class="row runc" style="margin:0"><span class="s"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(now-RUN.started)}</div></span>
-      <button type="button" class="done" style="--c:var(--now)" id="logStop">Stop</button></div>` : ""}
-    <input id="logWhat" placeholder="${RUN?"Switch to… (saves the one above)":"What are you doing now?"}" required>
-    <button class="primary" type="submit" style="--plan:var(--home)">▶ Start</button>
+      <button type="button" class="done" style="--c:var(--now)" id="logStop">${RUN.hold?"Back to "+esc(RUN.hold.slice(0,20)):"Stop"}</button></div>` : ""}
+    <input id="logWhat" placeholder="${RUN?"What now?":"What are you doing now?"}" required>
+    ${RUN && !RUN.hold ? `<div class="lsplit"><button type="submit" class="primary" style="--plan:var(--home)" data-m="switch">⇄ Switch<div class="src" style="font-weight:400;font-size:11px">${esc(RUN.task)} is finished</div></button>
+      <button type="button" class="primary" style="--plan:var(--family)" id="logQuick">⏸ Quick task<div class="src" style="font-weight:400;font-size:11px">${esc(RUN.task)} goes on hold</div></button></div>`
+    : `<button class="primary" type="submit" style="--plan:var(--home)">▶ Start</button>`}
     ${RUN ? `<button type="button" class="linkb" id="logEditRun">Change name or start time</button>` : ""}
     <button type="button" class="linkb" id="logPast">+ Add something I already did</button>
   </form><div id="logOut"></div>`);
   setTimeout(()=>$("logWhat").focus(),220);
-  $("logForm").onsubmit = ev=>{ ev.preventDefault(); logSend($("logWhat").value.trim()); };
-  if (RUN){ $("logStop").onclick = ()=> logSend("done"); $("logEditRun").onclick = editRun; }
+  $("logForm").onsubmit = ev=>{ ev.preventDefault(); logSend($("logWhat").value.trim(), "switch"); };
+  if ($("logQuick")) $("logQuick").onclick = ()=>{ if ($("logForm").reportValidity()) logSend($("logWhat").value.trim(), "interrupt"); };
+  if (RUN){ $("logStop").onclick = ()=> logSend("done", "switch"); $("logEditRun").onclick = editRun; }
   $("logPast").onclick = ()=> editLog(null);
 };
-async function logSend(text){
+async function logCall(text, mode){ // script.time_log v3: mode switch / interrupt / stop_all
+  if (!DEMO) await svc("script","time_log",{text, mode});
+  const msg = DEMO ? "✅ Saved" : await state("sensor.time_log_confirm");
+  closeSheet(); await loadDay(); if (msg) banner(esc(msg),"ok");
+}
+async function logSend(text, mode){
   if (!text) return;
   $("logOut").innerHTML = '<p class="muted">Saving…</p>';
-  try{
-    if (!DEMO) await svc("script","time_log",{text});
-    const msg = DEMO ? "✅ Saved" : await state("sensor.time_log_confirm");
-    closeSheet(); await loadDay(); if (msg) banner(esc(msg),"ok");
-  }catch(e){ $("logOut").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  try{ await logCall(text, mode||"switch"); }
+  catch(e){ $("logOut").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
 }
 function editRun(){
   openL(`<form class="lform" id="runForm" autocomplete="off">
@@ -773,7 +792,7 @@ document.addEventListener("click", ev=>{
 
 // ---------- navigation + refresh
 // ---------- Pause / resume (same script as the Skip day shortcut: script.plan_skip)
-function pauseUI(){ const b=$("pauseBtn"); b.hidden=false; b.classList.toggle("on",PAUSED); b.textContent = PAUSED ? "▶ Resume" : "⏸ Pause"; }
+function pauseUI(){ const b=$("pauseBtn"); b.hidden=false; b.classList.toggle("on",PAUSED); b.innerHTML = PAUSED ? '▶<span class="pl"> Resume</span>' : '⏸<span class="pl"> Pause</span>'; b.setAttribute("aria-label", PAUSED?"Resume plan":"Pause plan"); }
 $("pauseBtn").onclick = async ()=>{
   const b=$("pauseBtn");
   if (!PAUSED){
