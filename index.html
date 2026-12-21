@@ -238,7 +238,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-21.7";
+const VERSION = "2026-12-21.8";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -811,6 +811,19 @@ $("pauseBtn").onclick = async ()=>{
   catch(e){ banner(esc(e.message),"err"); }
   b.disabled=false; pauseUI();
 };
+// swipe right = back (Dec 21, Roman): closes an open sheet, otherwise the previous day / week. Home Screen apps get no iOS back swipe.
+(function(){
+  let x0=null, y0=0, t0=0;
+  addEventListener("touchstart", e=>{ if (e.touches.length!==1 || e.target.closest("input,textarea,select")) { x0=null; return; }
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); }, {passive:true});
+  addEventListener("touchend", e=>{ if (x0===null) return;
+    const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null;
+    if (dx<70 || Math.abs(dy)>dx*0.5 || Date.now()-t0>700) return;
+    if ($("sheet").classList.contains("open") || $("lsheet").classList.contains("open")) { closeSheet(); return; }
+    if (document.querySelector(".banner .pchoice")) { $("banners").innerHTML=""; return; }
+    $("prev").click();
+  }, {passive:true});
+})();
 $("prev").onclick = ()=>{ day = addDays(day,-span); loadDay(); };
 $("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
 $("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
