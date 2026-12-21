@@ -237,7 +237,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-21.9";
+const VERSION = "2026-12-21.10";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -412,6 +412,8 @@ async function fetchAll(start, end){
     const r = await svc("todo","get_items",{entity_id:REMINDERS, status:"needs_action"}, true);
     rems = ((r.service_response||r)[REMINDERS]?.items || []).filter(it=>it.due && it.due.includes("T"))
       .map(it=>({title:it.summary, due:parseHaLocal(it.due), dueRaw:it.due, uid:it.uid}));
+    // Dec 21: the iPhone's Reminders Sync sometimes adds the same reminder to HA twice → show one (same name + same due)
+    { const seen=new Set(); rems = rems.filter(r=>{ const k=String(r.title).replace(/\s+/g," ").trim().toLowerCase()+"|"+r.dueRaw; if(seen.has(k)) return false; seen.add(k); return true; }); }
   }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
   try{
     const r = await svc("todo","get_items",{entity_id:DONE_LIST}, true);
