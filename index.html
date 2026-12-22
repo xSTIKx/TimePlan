@@ -48,11 +48,8 @@
   #pauseBtn{white-space:nowrap} #pauseBtn:not(.on) .pl{display:none}
   @media (max-width:440px){ #pauseBtn .pl{display:none} } /* icon only, the bar stays on one line */
   .lrow{width:100%;text-align:left;font:inherit;cursor:pointer;--c:var(--home)}
-  .row .d{font-size:13px;color:var(--mute);flex:none;font-variant-numeric:tabular-nums}
   .runc{--c:var(--home);border-color:color-mix(in srgb,var(--home) 55%,transparent)}
-  .runc .n:before{content:"● ";color:var(--now)}
-  .runc .s[data-run]{cursor:pointer}
-  .nbtn{display:flex;flex-direction:column;gap:6px;flex:none}
+    .runc [data-run]{cursor:pointer;display:block}
   .lsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .lsplit button{border-radius:14px;padding:11px 8px;font-weight:650;min-height:44px}
   .tagq{color:var(--family)}
@@ -84,7 +81,7 @@
   #dayHead .tag{color:var(--now)} #dayHead .x{color:var(--mute);font-weight:500;font-size:14px}
 
   /* week = 7 short rows */
-  .wd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;min-height:50px;align-content:center;text-align:left;border-radius:12px;padding:6px 12px;margin-bottom:5px;background:var(--card)}
+  .wd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;width:100%;min-height:50px;align-content:center;text-align:left;border-radius:12px;padding:6px 12px;margin-bottom:5px;background:var(--card)}
   .wd b{font-weight:650;font-size:15px} .wd em{font-style:normal;font-weight:650;color:var(--now);font-size:15px}
   .wd .v{font-size:13px;color:var(--mute);align-self:center;font-variant-numeric:tabular-nums}
   .wd .ws{grid-column:1/-1;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -98,7 +95,9 @@
   #overdueSec summary:after{content:"›";transition:transform .15s} #overdueSec[open] summary:after{transform:rotate(90deg)}
 
   /* rows: neutral card, the calendar color is only the thin bar on the left */
-  .row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-left:3px solid var(--c);border-radius:12px;padding:7px 12px;margin-bottom:6px;min-height:50px;color:inherit;text-decoration:none}
+  /* Dec 22 (Roman): nothing to tap or read near / behind the Duo clock, and the right side stays full width.
+     So on every screen: circle on the left (tick or stop), times and totals next to the text, nothing on the right edge of a row. */
+  .row{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--card);border-left:3px solid var(--c);border-radius:12px;padding:7px 12px;margin-bottom:6px;min-height:50px;color:inherit;text-decoration:none}
   .row .s{flex:1;min-width:0}
   .row .n{font-weight:600;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .row .src{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -106,16 +105,18 @@
   .row.cur{border-color:color-mix(in srgb,var(--now) 65%,transparent);border-left-color:var(--c)}
   .row.cur .src b{color:var(--now)}
   .done{position:relative;border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);padding:7px 13px;font-size:13px;flex:none}
-  .ok{color:var(--home);font-size:12px;flex:none}
   .chk{position:relative;width:30px;height:30px;border-radius:50%;padding:0;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);color:transparent;
     display:grid;place-items:center;font-size:15px;font-weight:700;background:transparent}
   .chk:after,.done:after{content:"";position:absolute;inset:-8px} /* finger-size target */
+  .stopc{--c:var(--now);color:var(--now);font-size:11px}
+  .stopc:before{content:"";width:10px;height:10px;border-radius:2.5px;background:var(--now)}
+  .backb{margin-top:7px;--c:var(--home)}
   .chk.on{border-color:var(--home);color:var(--home);background:color-mix(in srgb,var(--home) 15%,transparent)}
   .checked{opacity:.5}
   .checked .n{text-decoration:line-through;text-decoration-color:var(--mute)}
   .miss{font-size:11px;color:var(--warn);opacity:.85}
 
-  .gap{color:var(--dim);font-size:13px;padding:1px 0 7px 15px}
+  .gap{color:var(--dim);font-size:13px;padding:1px 0 7px 57px}
   .nowl{display:flex;align-items:center;gap:8px;color:var(--now);font-size:13px;font-weight:600;margin:2px 0 8px}
   .nowl:after{content:"";flex:1;border-top:1.5px solid var(--now);opacity:.6}
 
@@ -164,10 +165,21 @@
     main,body.week main{max-width:1100px;margin:0 auto;grid-template-columns:290px minmax(0,1fr);column-gap:24px}
     #bar{left:auto;bottom:auto;top:11px;right:var(--side);padding:0;border:0} #bar .sp{display:none}
   }
-  @media (min-width:760px) and (max-width:1000px){ #bar{right:104px} } /* clear of the Duo's clock */
+  @media (min-width:760px) and (max-width:1000px){ #bar{right:124px} } /* clear of the Duo's clock */
   @media (min-width:1136px){ main,body.week main{padding:0} }
   @media (min-width:600px) and (max-height:500px){ /* a normal iPhone held sideways: notch on the side */
     header,main,body.week main{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))} }
+  /* iPhone Duo (real pages: closed 466x678, open 951x669 / 669x951): the clock covers the last ~76 px on the right, 167 px down (upright: 117 x 69).
+     Cards keep the full width; only their text stops before the clock. */
+  @media (max-width:599px) and (max-height:760px), (min-width:760px) and (max-width:1000px) and (min-height:501px) and (max-height:760px){
+    #dayPane .row .s,.banner{padding-right:58px}
+  }
+  @media (max-width:599px) and (max-height:760px){
+    #weekPane .row .s,.wd{padding-right:70px}
+    .titleRow{gap:6px} .tbox{width:min(186px,calc(100% - 100px))} .sub{font-size:12px}
+    #today{padding:0 8px;font-size:14px}
+  }
+  @media (min-width:600px) and (max-width:700px){ header{padding-right:132px} }
 </style>
 </head>
 <body>
@@ -234,7 +246,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-22.2";
+const VERSION = "2026-12-22.4";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -476,7 +488,7 @@ async function render(){
   $("overdueSec").hidden = !overdue.length;
   $("overdueSum").textContent = `Still not done: ${overdue.length}`;
   $("overdue").innerHTML = overdue.map(o=>
-    `<div class="row" style="--c:var(--rem)"><span class="s"><div class="n">${esc(o.title)}</div><div class="src">since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:o.due, c:"var(--rem)"}) /* Dec 21: tick is saved on the reminder's own due day, not today */}</div>`).join("");
+    `<div class="row" style="--c:var(--rem)">${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:o.due, c:"var(--rem)"}) /* Dec 21: tick is saved on the reminder's own due day, not today */}<span class="s"><div class="n">${esc(o.title)}</div><div class="src">since ${fmtD(o.due)}</div></span></div>`).join("");
 
   const of = d => items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
   const count = di => { const n = di.filter(isDone).length; return !di.length ? "" : n ? `${n} of ${di.length} done` : `${di.length} planned`; };
@@ -494,8 +506,8 @@ function listRow(it){
   const t = [it.allDay ? "All day" : it.e ? tRange(it.s,it.e) : fmtT(it.s), !it.allDay && it.e && it.e-it.s>=300000 ? dur(it.e-it.s) : "", it.src==="Plan" ? "" : esc(it.src)].filter(Boolean).join(" · ") + (cur && !isDone(it) ? " · <b>now</b>" : "");
   const rem = it.uid || it.fromMark, name = `${rem && !it.title.startsWith("🔁")?"⏰ ":""}${esc(it.title)}`;
   const body = `<span class="s"><div class="n">${name}</div><div class="src">${t}${rem?"":missTag(it)}${it.clash?` <span class="miss">· same time as ${esc(it.clash)}</span>`:""}</div></span>`;
-  return rem ? `<div class="row ${st}" style="--c:${it.c}">${body}${it.uid ? doneBtn(it.uid,it.dueRaw,it) : chk(it)}</div>`
-    : `<a class="row ${st}" style="--c:${it.c}" href="${calshow(it.s)}">${body}${chk(it)}</a>`;
+  return rem ? `<div class="row ${st}" style="--c:${it.c}">${it.uid ? doneBtn(it.uid,it.dueRaw,it) : chk(it)}${body}</div>`
+    : `<a class="row ${st}" style="--c:${it.c}" href="${calshow(it.s)}">${chk(it)}${body}</a>`;
 }
 // Dec 22: a list instead of the hour grid (15 hours never fit a screen); free time and "now" are shown between the rows
 function agenda(d, di){
@@ -545,18 +557,18 @@ document.addEventListener("click", async ev=>{
 function doneBtn(uid, due, it){
   if (it && marks.has(markKey(it))) return chk(it);
   if (!uid) return "";
-  return doneLocal.has(uid+"|"+due) ? '<span class="ok">✓ done</span>'
-    : `<button type="button" class="done" style="--c:var(--rem)" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}" ${it?`data-mk2="${esc(markKey(it))}"`:""}>Done</button>`;
+  return doneLocal.has(uid+"|"+due) ? '<span class="chk on">✓</span>'
+    : `<button type="button" class="chk" aria-label="Mark done" style="--c:var(--rem)" data-done="${esc(uid)}" data-key="${esc(uid+"|"+due)}" ${it?`data-mk2="${esc(markKey(it))}"`:""}>✓</button>`;
 }
 document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button[data-done]"); if (!b) return;
-  ev.preventDefault(); b.disabled = true; b.textContent = "…";
+  ev.preventDefault(); b.disabled = true; b.classList.add("on"); // show the tick at once
   try{
     if (!DEMO) await svc("todo","update_item",{entity_id:REMINDERS, item:b.dataset.done, status:"completed"});
     if (b.dataset.mk2){ try{ if(!DEMO) await svc("todo","add_item",{entity_id:DONE_LIST, item:b.dataset.mk2, description:"✓ reminder from TimePlan"}); marks.set(b.dataset.mk2, b.dataset.mk2); }catch(e){} }
     doneLocal.add(b.dataset.key); sessionStorage.setItem("tp_done", JSON.stringify([...doneLocal]));
-    document.querySelectorAll(`button[data-key="${CSS.escape(b.dataset.key)}"]`).forEach(x=> x.outerHTML='<span class="ok">✓ done</span>');
-  }catch(e){ b.disabled=false; b.textContent="Done"; banner(esc(e.message),"err"); window.scrollTo(0,0); }
+    document.querySelectorAll(`button[data-key="${CSS.escape(b.dataset.key)}"]`).forEach(x=> x.outerHTML='<span class="chk on">✓</span>');
+  }catch(e){ b.disabled=false; b.classList.remove("on"); banner(esc(e.message),"err"); window.scrollTo(0,0); }
 });
 
 // ---------- Add to plan (same check as the Siri shortcut; HA decides, nothing moves without a tap)
@@ -614,12 +626,12 @@ async function loadRun(){
   }catch(e){ RUN = null; }
   $("logFab").classList.toggle("run", !!RUN);
   // what's running now, on top of both views (Dec 21: Roman couldn't see his running task in Plan)
-  $("nowbar").innerHTML = RUN ? `<div class="row runc"><span class="s" data-run="1"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(new Date()-RUN.started)}${RUN.hold?` · ⏸ <b>${esc(RUN.hold)}</b> on hold`:""}</div></span>
-    <span class="nbtn">${RUN.hold?`<button type="button" class="done" style="--c:var(--home)" data-stop="done">Back to it</button><button type="button" class="done" style="--c:var(--now)" data-stop="stop_all">Stop all</button>`
-      :`<button type="button" class="done" style="--c:var(--now)" data-stop="done">Stop</button>`}</span></div>` : "";
-  $("nowbar").querySelectorAll("[data-stop]").forEach(b=> b.onclick = async ()=>{ b.disabled = true; b.textContent="…";
+  $("nowbar").innerHTML = RUN ? `<div class="row runc"><button type="button" class="chk stopc" data-stop="${RUN.hold?"stop_all":"done"}" aria-label="${RUN.hold?"Stop all":"Stop"}" title="${RUN.hold?"Stop all":"Stop"}"></button>
+    <span class="s"><span data-run="1"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(new Date()-RUN.started)}</div></span>
+    ${RUN.hold?`<button type="button" class="done backb" data-stop="done">↩ Back to ${esc(RUN.hold)}</button>`:""}</span></div>` : "";
+  $("nowbar").querySelectorAll("[data-stop]").forEach(b=> b.onclick = async ()=>{ b.disabled = true; b.style.opacity=.4;
     try{ await logCall("done", b.dataset.stop==="stop_all" ? "stop_all" : "switch"); }
-    catch(e){ b.disabled=false; banner(esc(e.message),"err"); } });
+    catch(e){ b.disabled=false; b.style.opacity=""; banner(esc(e.message),"err"); } });
 }
 async function loadDone(days, today0, me){
   let evs = [];
@@ -642,7 +654,7 @@ async function loadDone(days, today0, me){
     return weekRow(d, today0, t ? dur(t) : "", of(d).map(x=>x.title).concat(RUN && sameDay(d,today0) ? RUN.task : []), d>today0); }).join("");
   const di = of(day), t = total(day);
   heads(today0, week ? dur(week) : "", t ? dur(t) : "");
-  $("list").innerHTML = di.map(it=> `<button type="button" class="row lrow" data-log="${esc(it.uid)}" ${it.allDay?'style="--c:var(--mute)"':""}><span class="s"><div class="n">${esc(it.title)}</div><div class="src">${it.allDay ? "All day" : tRange(it.s,it.e)}${/quick|interrupted|continued/.test(it.tag)?` · <span class="${/quick/.test(it.tag)?"tagq":""}">${esc(it.tag)}</span>`:""}</div></span>${it.allDay?"":`<span class="d">${dur(it.e-it.s)}</span>`}</button>`).join("")
+  $("list").innerHTML = di.map(it=> `<button type="button" class="row lrow" data-log="${esc(it.uid)}" ${it.allDay?'style="--c:var(--mute)"':""}><span class="s"><div class="n">${esc(it.title)}</div><div class="src">${it.allDay ? "All day" : `${tRange(it.s,it.e)} · ${dur(it.e-it.s)}`}${/quick|interrupted|continued/.test(it.tag)?` · <span class="${/quick/.test(it.tag)?"tagq":""}">${esc(it.tag)}</span>`:""}</div></span></button>`).join("")
     || (RUN && sameDay(day,today0) ? "" : '<p class="muted">Nothing logged.</p>'); // the running task is the green row on top
 }
 function demoLogs(d0, today0){ // like Roman's screenshots of Dec 22
