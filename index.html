@@ -237,7 +237,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-21.10";
+const VERSION = "2026-12-22.1";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -252,7 +252,8 @@ const DEMO = /[?&]demo=1/.test(location.search);
   }catch(e){}
 })();
 
-const HA = "https://homeassistant.tail8c8f58.ts.net";
+// Dec 22, 2026: like Gym, the app talks only to a private Google script; Home Assistant calls out to it. No Tailscale, nothing at home is public.
+const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + "/exec" : "https://script.google.com/macros/s/AKfycbwV0lQKZmCnYlyZikA6fvJ1LFoQOD5r_jxqxRLwQP_jzC3hWv5HeFNjBN9__OZY9k1znw/exec";
 const CALS = [
   {id:"calendar.time_management", src:"Plan",   c:"var(--cPlan)",   edit:true, color:"sensor.calendar_color_time_management", v:"--cPlan"},
   {id:"calendar.home",            src:"Home",   c:"var(--cHome)", color:"sensor.calendar_color_home", v:"--cHome"},
@@ -265,83 +266,51 @@ let PAUSED = false;                       // input_boolean.plan_paused
 let MODE = localStorage.getItem("tp_mode")==="done" ? "done" : "plan";   // Plan = what to do, Done = what I logged
 let RUN = null, LOGS = new Map();
 
-(function(){
-  const m = location.hash.match(/k=([^&]+)/);
-  if (m){ localStorage.setItem("tp_key", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname); }
-})();
-localStorage.removeItem("tp_key"); // old secret-link key no longer used: every phone logs in with Home Assistant (Dec 15)
-let KEY = DEMO ? "demo" : null;
+["tp_key","tp_auth"].forEach(k=>localStorage.removeItem(k)); // old Home Assistant logins, no longer used
+const STORE = "tp_gate"; // this phone's own key, given after the password
+const key = ()=> DEMO ? "demo" : (localStorage.getItem(STORE) || "");
+window.GATE = { title:"TimePlan", accent:"#8fb8ff", passText:"Enter the TimePlan password once. The first login chooses it. This phone then stays logged in.", api:API, store:STORE, ...(DEMO ? {hasKey:()=>true} : {}) };
 
-// ---------- Home Assistant login (Dec 15, 2026): each phone logs in with its HA user; HA keeps it logged in.
-const CLIENT = location.origin + location.pathname.replace(/index\.html$/, "");
-let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem("tp_auth") || "null"); } catch(e){}
-function saveAuth(a){ AUTH = a; a ? localStorage.setItem("tp_auth", JSON.stringify(a)) : localStorage.removeItem("tp_auth"); }
-function haLogin(){
-  const st = Math.random().toString(36).slice(2); sessionStorage.setItem("tp_state", st);
-  location.href = HA + "/auth/authorize?response_type=code&client_id=" + encodeURIComponent(CLIENT) + "&redirect_uri=" + encodeURIComponent(CLIENT) + "&state=" + st;
+// ---------- saved copy of the plan (kept on the phone too, so the app opens at once)
+let SNAP = null, META = {t:0, seen:0, now:0}, GOT = 0, NETERR = "";
+try{ SNAP = JSON.parse(localStorage.getItem("tp_snap") || "null"); META.t = +localStorage.getItem("tp_snap_t") || 0; }catch(e){}
+const EXTRA = new Map(); // days outside the saved copy
+async function call(body){
+  const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), 45000);
+  let j;
+  try{ j = await (await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({k:key(), ...body}), signal:ctl.signal})).json(); }
+  catch(e){ const x = new Error("No connection. Try again."); x.net = true; throw x; }
+  finally{ clearTimeout(t); }
+  if (j.out){ localStorage.removeItem("tp_snap"); SNAP = null; window.Gate && Gate.expired(); throw new Error("Please log in again"); }
+  if (!j.ok) throw new Error(j.error || "Something went wrong");
+  if (typeof j.snap === "string"){
+    let changed = false;
+    if (j.snap){ changed = j.snap !== localStorage.getItem("tp_snap"); SNAP = JSON.parse(j.snap); try{ localStorage.setItem("tp_snap", j.snap); localStorage.setItem("tp_snap_t", j.t||0); }catch(e){} }
+    META = {t:j.t||0, seen:j.seen||0, now:j.now||Date.now()}; GOT = Date.now(); NETERR = ""; j.changed = changed;
+    if (changed) EXTRA.clear();
+  }
+  return j;
 }
-async function tokenReq(body){
-  const r = await fetch(HA + "/auth/token", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:new URLSearchParams({client_id:CLIENT, ...body})});
-  if (!r.ok){ const e = new Error("Login " + r.status); e.status = r.status; throw e; }
-  return r.json();
+let follow = 0;
+async function pull(){ // newest copy; then wait for Home Assistant to send a fresh one
+  let j; try{ j = await call({action:"get"}); }catch(e){ NETERR = e.message; return; }
+  const asked = j.now, me = ++follow;
+  (async ()=>{ for (let i=0; i<7; i++){
+    await new Promise(r=>setTimeout(r,4000));
+    if (me !== follow || document.hidden) return;
+    try{ const x = await call({action:"get", quiet:true}); if (x.changed && !document.querySelector(".banner .pchoice")) await render(); if (x.t > asked - 20000) return; }catch(e){ return; }
+  } })();
 }
-async function getToken(){
-  if (KEY) return KEY;
-  if (!AUTH) return null;
-  if (AUTH.exp > Date.now() + 60000) return AUTH.access;
-  try {
-    const j = await tokenReq({grant_type:"refresh_token", refresh_token:AUTH.refresh});
-    saveAuth({...AUTH, access:j.access_token, exp:Date.now() + j.expires_in*1000});
-    return AUTH.access;
-  } catch(e){ if (e.status === 400 || e.status === 401 || e.status === 403) saveAuth(null); throw e; }
+async function doCmd(cmd){ // one action in Home Assistant; the same id is never run twice
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2,10).padEnd(8,"0");
+  let j;
+  try{ j = await call({action:"do", id, cmd}); }
+  catch(e){ if (!e.net) throw e; j = await call({action:"do", id, cmd}); }
+  for (let i=0; i<2 && j.pending; i++) j = await call({action:"result", id});
+  if (j.pending) throw new Error("Home Assistant didn't answer. Pull down to refresh and check if it was saved.");
+  if (!j.result.ok) throw new Error(j.result.error || "Home Assistant refused");
+  return j.result.data;
 }
-const authReady = (async ()=>{
-  const q = new URLSearchParams(location.search), code = q.get("code");
-  if (!code) return;
-  history.replaceState(null, "", location.pathname);
-  if (q.get("state") !== sessionStorage.getItem("tp_state")) return;
-  const j = await tokenReq({grant_type:"authorization_code", code});
-  saveAuth({access:j.access_token, refresh:j.refresh_token, exp:Date.now() + j.expires_in*1000});
-})().catch(e=>console.error(e));
-// Websocket call (for the Devices list): HA keeps the list of logins per user.
-async function haWs(msgs){
-  const tok = await getToken();
-  return new Promise((res, rej)=>{
-    const ws = new WebSocket(HA.replace(/^http/, "ws") + "/api/websocket"); let n = 0; const out = [];
-    const t = setTimeout(()=>{ ws.close(); rej(new Error("No answer from Home Assistant")); }, 15000);
-    ws.onmessage = (e)=>{ const m = JSON.parse(e.data);
-      if (m.type === "auth_required") ws.send(JSON.stringify({type:"auth", access_token:tok}));
-      else if (m.type === "auth_ok") msgs.forEach(x=>ws.send(JSON.stringify({id:++n, ...x})));
-      else if (m.type === "auth_invalid"){ clearTimeout(t); ws.close(); rej(new Error("Please log in again")); }
-      else if (m.type === "result"){ out[m.id-1] = m; if (out.filter(Boolean).length === msgs.length){ clearTimeout(t); ws.close(); res(out); } } };
-    ws.onerror = ()=>{ clearTimeout(t); rej(new Error("Can't reach Home Assistant")); };
-  });
-}
-window.GATE = {
-  title: "TimePlan", accent: "#8fb8ff",
-  loginText: "Log in once with your Home Assistant name and password. This phone then stays logged in.",
-  loginButton: "Log in with Home Assistant",
-  devicesText: "Phones logged in to TimePlan with your Home Assistant user. Removing one logs it out. (Your wife's phones show under her user.)",
-  hasKey: ()=> !!(KEY || AUTH || /[?&]code=/.test(location.search) || DEMO),
-  forget: ()=>{ saveAuth(null); localStorage.removeItem("tp_key"); KEY = null; },
-  loginRedirect: haLogin,
-  async listDevices(){
-    try {
-      const [r] = await haWs([{type:"auth/refresh_tokens"}]);
-      if (!r.success) return {ok:false, error:(r.error||{}).message || "Could not load"};
-      const mine = r.result.filter(t=> t.client_id === CLIENT || /timeplan/i.test(t.client_name || ""));
-      return {ok:true, devices: mine.map(t=>({id:t.id, name: t.type === "long_lived_access_token" ? (t.client_name || "Old link key") + " (link)" : "Phone / browser" + (t.last_used_ip ? " · " + t.last_used_ip : ""),
-        lastSeen: t.last_used_at ? Date.parse(t.last_used_at) : 0, exp: t.expire_at ? Date.parse(t.expire_at) : 0, me: !!t.is_current}))};
-    } catch(e){ return {ok:false, error:e.message}; }
-  },
-  async removeDevice(id){
-    try {
-      const all = id === "all" ? (await this.listDevices()).devices.map(d=>d.id) : [id];
-      const rs = await haWs(all.map(x=>({type:"auth/delete_refresh_token", refresh_token_id:x})));
-      return rs.every(r=>r.success) ? {ok:true} : {ok:false, error:"Home Assistant refused"};
-    } catch(e){ return {ok:false, error:e.message}; }
-  },
-};
 
 const $ = id => document.getElementById(id);
 let day = startOfDay(new Date());
@@ -365,15 +334,20 @@ function parseMark(k){ const m = k.match(/^(\d{4})-(\d\d)-(\d\d) (all day|(\d\d)
   return {s:new Date(+m[1],m[2]-1,+m[3],m[5]?+m[5]:0,m[6]?+m[6]:0), allDay:!m[5], title:m[7]}; }
 function calshow(d){ return "calshow:" + Math.floor((d.getTime() - Date.UTC(2001,0,1))/1000); }
 
-async function api(path, opts={}){
-  const tok = await getToken();
-  const r = await fetch(HA + path, {...opts, headers:{"Authorization":"Bearer "+tok, "Content-Type":"application/json", ...(opts.headers||{})}});
-  if (!r.ok) throw new Error(`${r.status} ${r.statusText} (${path})`);
-  const t = await r.text(); return t ? JSON.parse(t) : null;
+const svc = (domain, service, data) => doCmd({op:"svc", domain, service, data:data||{}});
+const state = async id => (SNAP && SNAP.states[id]) || "";
+async function calEvents(id, start, end){ // same shape as Home Assistant's calendar answer
+  let src = SNAP;
+  if (ymd(start) < SNAP.from || ymd(end) > SNAP.to){
+    const k = ymd(start)+"|"+ymd(end);
+    if (!EXTRA.has(k)){ const p = doCmd({op:"events", start:ymd(start), end:ymd(end)}); EXTRA.set(k, p); p.catch(()=>EXTRA.delete(k)); }
+    src = await EXTRA.get(k);
+  }
+  if (!src.cal[id]) throw new Error((src.errors||{})[id] || "no data");
+  const at = x => x.date ? new Date(x.date+"T00:00:00") : parseHaLocal(x.dateTime);
+  return src.cal[id].filter(e=>{ const s = at(e.start), en = at(e.end); return s < end && (en > start || s >= start); });
 }
-const svc = (domain, service, data, ret) =>
-  api(`/api/services/${domain}/${service}${ret?"?return_response":""}`, {method:"POST", body:JSON.stringify(data||{})});
-const state = id => api(`/api/states/${id}`).then(s=>s.state).catch(()=> "");
+function todoItems(id){ if (!SNAP.todo[id]) throw new Error((SNAP.errors||{})[id] || "no data"); return SNAP.todo[id]; }
 function banner(html, cls=""){ const b=document.createElement("div"); b.className="banner "+cls; b.innerHTML=html; $("banners").appendChild(b); }
 
 // ---------- calendar colors = Apple Calendar colors (Dec 21). HA reads them from the iCloud feeds every 15 min.
@@ -394,10 +368,9 @@ async function loadColors(){
 // ---------- data
 async function fetchAll(start, end){
   if (DEMO) return demoData(start);
-  try{ await svc("homeassistant","update_entity",{entity_id:CALS.map(c=>c.id)}); }catch(e){}
   const events = [];
   const res = await Promise.allSettled(CALS.map(c =>
-    api(`/api/calendars/${c.id}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`)
+    calEvents(c.id, start, end)
       .then(evs => evs.map(e => ({...e, cal:c})))));
   res.forEach((r,i)=>{
     if (r.status==="fulfilled") r.value.forEach(e=>{
@@ -409,22 +382,23 @@ async function fetchAll(start, end){
   });
   let rems = [];
   try{
-    const r = await svc("todo","get_items",{entity_id:REMINDERS, status:"needs_action"}, true);
-    rems = ((r.service_response||r)[REMINDERS]?.items || []).filter(it=>it.due && it.due.includes("T"))
+    rems = todoItems(REMINDERS).filter(it=>it.due && it.due.includes("T"))
       .map(it=>({title:it.summary, due:parseHaLocal(it.due), dueRaw:it.due, uid:it.uid}));
     // Dec 21: the iPhone's Reminders Sync sometimes adds the same reminder to HA twice → show one (same name + same due)
     { const seen=new Set(); rems = rems.filter(r=>{ const k=String(r.title).replace(/\s+/g," ").trim().toLowerCase()+"|"+r.dueRaw; if(seen.has(k)) return false; seen.add(k); return true; }); }
   }catch(e){ banner(`Couldn't read Reminders: ${esc(e.message)}`, "err"); }
   try{
-    const r = await svc("todo","get_items",{entity_id:DONE_LIST}, true);
-    marks = new Map(((r.service_response||r)[DONE_LIST]?.items || []).map(it=>[it.summary, it.uid]));
+    marks = new Map(todoItems(DONE_LIST).map(it=>[it.summary, it.uid]));
   }catch(e){ banner(`Couldn't read check marks: ${esc(e.message)}`, "err"); }
   return {events, rems};
 }
 
 // ---------- render
 async function loadDay(){
-  await authReady;
+  if (!DEMO && key() && Date.now()-GOT > 3000){ if (SNAP) await render(); await pull(); }
+  await render();
+}
+async function render(){
   $("banners").innerHTML="";
   const today0 = startOfDay(new Date());
   const isToday = sameDay(day, today0);
@@ -440,17 +414,12 @@ async function loadDay(){
   $("modeBtn").textContent = MODE==="done" ? "Plan" : "Done";
   document.querySelector(".legend").hidden = MODE==="done"; document.querySelector(".hint").hidden = MODE==="done";
 
-  if (!KEY && !AUTH){ $("list").innerHTML=""; window.Gate && Gate.login(); return; }
+  if (!key()){ $("list").innerHTML=""; window.Gate && Gate.login(); return; }
   if (!DEMO){
-    try{
-      const r = await fetch(HA + "/api/", {headers:{"Authorization":"Bearer "+(await getToken())}});
-      if (r.status===401 && !KEY){ $("list").innerHTML=""; window.Gate && Gate.expired(); return; }
-      if (r.status===401){ $("list").innerHTML=""; banner("The app's key was refused by Home Assistant. Paste the link from <b>TimePlan link.txt</b> again.", "err"); localStorage.removeItem("tp_key"); KEY=null; return; }
-    }catch(e){
-      $("list").innerHTML="";
-      banner("Can't reach Home Assistant.<br>1. Is <b>Tailscale</b> on?<br>2. Settings → Wi-Fi → (i) → turn off <b>Limit IP Address Tracking</b>.<br>3. In Tailscale, <b>Use Tailscale DNS</b> on. Then pull down to refresh.", "err");
-      return;
-    }
+    const old = META.t ? ` Showing the copy from ${fmtD(new Date(META.t))}, ${fmtT(new Date(META.t))}.` : "";
+    if (!SNAP){ $("list").innerHTML = GOT || NETERR ? "" : '<p class="muted">Loading…</p>'; if (GOT || NETERR) banner(esc(NETERR || "Waiting for Home Assistant's first copy. Pull down to refresh in a minute."), "err"); return; }
+    if (NETERR) banner(esc(NETERR + old), "err");
+    else if (GOT && META.now - META.seen > 120000) banner(esc("Home Assistant isn't connected right now, so changes can't be saved." + old), "err");
     try{
       PAUSED = await state("input_boolean.plan_paused")==="on";
       pauseUI();
@@ -574,7 +543,7 @@ function chk(it){
 document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button[data-mk]"); if (!b) return;
   ev.preventDefault(); ev.stopPropagation(); if (b.disabled) return; b.disabled = true;
-  const k = b.dataset.mk;
+  const k = b.dataset.mk; b.classList.toggle("on", !marks.has(k)); // show the tick at once
   try{
     if (marks.has(k)){ if(!DEMO) await svc("todo","remove_item",{entity_id:DONE_LIST, item:marks.get(k)}); marks.delete(k); }
     else{
@@ -582,7 +551,7 @@ document.addEventListener("click", async ev=>{
       marks.set(k, k); // real uid comes with the next refresh; summary also works for removing
     }
     loadDay();
-  }catch(e){ b.disabled=false; banner(esc(e.message),"err"); window.scrollTo(0,0); }
+  }catch(e){ b.disabled=false; b.classList.toggle("on", marks.has(k)); banner(esc(e.message),"err"); window.scrollTo(0,0); }
 }, true);
 document.addEventListener("click", async ev=>{
   const b = ev.target.closest("button[data-skip]"); if (!b) return;
@@ -672,7 +641,7 @@ async function loadRun(){
 async function loadDone(days, today0){
   let evs = [];
   try{
-    evs = DEMO ? demoLogs(days[0]) : (await api(`/api/calendars/${LOGCAL}?start=${encodeURIComponent(days[0].toISOString())}&end=${encodeURIComponent(addDays(days[days.length-1],1).toISOString())}`));
+    evs = DEMO ? demoLogs(days[0]) : (await calEvents(LOGCAL, days[0], addDays(days[days.length-1],1)));
   }catch(e){ banner(`Couldn't read Roman's day: ${esc(e.message)}`,"err"); }
   LOGS = new Map();
   const items = evs.map(e=>{
@@ -768,18 +737,18 @@ function editLog(uid){
     const b = $("eDel");
     if (!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "Tap again to delete"; return; }
     b.disabled = true;
-    try{ if (!DEMO){ const [r] = await haWs([{type:"calendar/event/delete", entity_id:LOGCAL, uid:it.uid}]); if (!r.success) throw new Error(r.error?.message||"Not deleted"); }
+    try{ if (!DEMO)await doCmd({op:"log_delete", uid:it.uid});
       closeSheet(); loadDay(); }catch(err){ b.disabled=false; out(err.message); }
   };
   $("editForm").onsubmit = async ev=>{ ev.preventDefault();
     const name = $("eName").value.trim(); if (!name) return;
     try{
-      if (it && it.allDay){ if (!DEMO){ const [r] = await haWs([{type:"calendar/event/update", entity_id:LOGCAL, uid:it.uid, event:{summary:name, dtstart:ymd(it.s), dtend:ymd(it.e)}}]); if (!r.success) throw new Error(r.error?.message||"Not saved"); } }
+      if (it && it.allDay){ if (!DEMO)await doCmd({op:"log_update", uid:it.uid, event:{summary:name, dtstart:ymd(it.s), dtend:ymd(it.e)}}); }
       else {
         const dd = $("eDay").value, f = $("eFrom").value, t = $("eTo").value;
         if (!dd || !f || !t) return out("Fill in day and times.");
         if (t <= f) return out("'To' must be after 'From'.");
-        if (DEMO){} else if (it){ const [r] = await haWs([{type:"calendar/event/update", entity_id:LOGCAL, uid:it.uid, event:{summary:name, dtstart:naive(dd,f), dtend:naive(dd,t)}}]); if (!r.success) throw new Error(r.error?.message||"Not saved"); }
+        if (DEMO){} else if (it)await doCmd({op:"log_update", uid:it.uid, event:{summary:name, dtstart:naive(dd,f), dtend:naive(dd,t)}});
         else await svc("calendar","create_event",{entity_id:LOGCAL, summary:name, start_date_time:`${dd} ${f}:00`, end_date_time:`${dd} ${t}:00`});
       }
       closeSheet(); loadDay();
@@ -830,7 +799,7 @@ $("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
 $("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
 $("spanBtn").onclick = ()=>{ span = span===1 ? 7 : 1; localStorage.setItem("tp_span",span); loadDay(); };
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
-setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input")) loadDay(); }, 5*60*1000);
+setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input")) loadDay(); }, 150*1000); // while open: keeps the fast link to Home Assistant awake
 (function(){ // pull to refresh
   let y0=null, pulled=false; const tip=document.createElement("div");
   tip.style.cssText="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);text-align:center;color:var(--mute);font-size:13px;z-index:9;display:none";
@@ -937,7 +906,7 @@ loadDay();
       v.querySelector('button').addEventListener('click', () => C.loginRedirect());
       return;
     }
-    const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>Enter the family password once. This phone then stays logged in for a year.</p>
+    const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>${esc(C.passText || 'Enter the family password once. This phone then stays logged in for a year.')}</p>
       <form class="gt-box" style="gap:10px" autocomplete="on">
         <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
         <label>Name for this device<input type="text" name="nm" maxlength="40" value="${esc(guess())}"></label>
