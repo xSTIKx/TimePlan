@@ -17,45 +17,45 @@
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{background:var(--bg)}
-  body{margin:0;min-height:100vh;color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
-    background:radial-gradient(120% 60% at 0% 0%,#18203a 0%,var(--bg) 55%);
-    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 96px)}
+  body{margin:0;min-height:100vh;color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;background:var(--bg);
+    padding-bottom:calc(env(safe-area-inset-bottom) + 72px)}
   a{color:var(--plan)}
   button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
   button:disabled{opacity:.5}
   input{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
   input:focus{border-color:var(--plan)}
 
-  header{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
-  .titleRow{display:flex;align-items:center;gap:10px}
-  .titleRow h1{flex:none}
+  /* Layout redone Dec 22, 2026 (Roman: "not usable, I can hardly find today").
+     Phone / Duo closed: one thing at a time: Day (that day's list) or Week (7 short rows that fit one screen). Buttons in a bar at the bottom, nothing floats over the list.
+     600 px and wider (Duo open, Mac): week on the left, the chosen day on the right. Opens on today. */
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 6px) 14px 6px}
+  .titleRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .navb{width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:20px;flex:none}
-  h1{font-size:30px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
-  .sub{color:var(--mute);font-size:14px;margin-top:3px}
-  .nav{display:flex;gap:6px}
-  .nav button{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:18px}
-  .chips{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
-  .chip.on{border-color:var(--plan);color:var(--plan);box-shadow:0 0 0 1px var(--plan) inset}
-  .chip.today{border-color:var(--now);color:var(--now)}
-  .chip.pause{color:var(--mute)}
-  /* Plan / Done switch + Log (Dec 21) */
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
-  .seg button{border:0;padding:5px 12px}
-  .seg button.on{background:color-mix(in srgb,var(--home) 16%,transparent);color:var(--home)}
-  .seg button.on.p{background:color-mix(in srgb,var(--plan) 16%,transparent);color:var(--plan)}
-  body.mdone .chip.pause{display:none}
-  .fab.logfab{right:92px;border-color:var(--home);color:var(--home);background:color-mix(in srgb,var(--home) 10%,var(--bg));box-shadow:0 0 20px -8px var(--home);font-size:24px}
-  .fab.logfab.run{box-shadow:0 0 0 3px color-mix(in srgb,var(--home) 35%,transparent),0 0 24px -4px var(--home)}
+  .navb:disabled{opacity:.25}
+  h1{font-size:22px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+  .sub{color:var(--mute);font-size:13px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tbox{width:min(212px,calc(100% - 104px));flex:none} /* fixed width: the › arrow stays in place */
+  #today{border-color:var(--now);color:var(--now);min-height:44px}
+  #bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);
+    padding:7px 14px max(7px,calc(env(safe-area-inset-bottom) - 4px))}
+  #bar button{min-height:44px;min-width:44px}
+  #bar .sp{flex:1}
+  .rnd{width:48px;height:44px;padding:0;display:grid;place-items:center;font-size:22px;border-color:var(--plan);color:var(--plan)}
+  #logFab{border-color:var(--home);color:var(--home)}
+  #logFab.run{box-shadow:0 0 0 2px color-mix(in srgb,var(--home) 35%,transparent)}
+  #pauseBtn{color:var(--mute);padding:7px 10px}
+  body.mdone #pauseBtn{display:none}
+  #pauseBtn{white-space:nowrap} #pauseBtn:not(.on) .pl{display:none}
+  @media (max-width:440px){ #pauseBtn .pl{display:none} } /* icon only, the bar stays on one line */
   .lrow{width:100%;text-align:left;font:inherit;cursor:pointer;--c:var(--home)}
-  .lrow .d{font-size:12px;color:var(--mute);flex:none;font-variant-numeric:tabular-nums}
-  .runc{--c:var(--home)}
-  #nowbar .row{margin-bottom:10px}
+  .row .d{font-size:13px;color:var(--mute);flex:none;font-variant-numeric:tabular-nums}
+  .runc{--c:var(--home);border-color:color-mix(in srgb,var(--home) 55%,transparent)}
   .runc .n:before{content:"● ";color:var(--now)}
+  .runc .s[data-run]{cursor:pointer}
   .nbtn{display:flex;flex-direction:column;gap:6px;flex:none}
   .lsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .lsplit button{border-radius:14px;padding:11px 8px;font-weight:650;min-height:44px}
-  .tagq{color:var(--family)} .tagi{color:var(--mute)}
-  .sumt{color:var(--mute);font-weight:500;font-size:13px}
+  .tagq{color:var(--family)}
   .lform{display:grid;gap:10px}
   .lform label{font-size:12px;color:var(--mute);display:grid;gap:4px}
   .row3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -66,63 +66,60 @@
   .del{border-color:#7a2d36;color:#ffb3bb}
   .del.sure{background:#ff5d7322}
   .linkb{border:0;color:var(--mute);text-decoration:underline;padding:8px 0;justify-self:start}
-  .chip.pause.on{border-color:var(--family);color:var(--family)}
+  #pauseBtn.on{border-color:var(--family);color:var(--family)}
   .pchoice{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .pchoice button{min-height:40px;padding:8px 16px;color:#f3c98b;border-color:#6b4a1a}
+  .pchoice button{min-height:44px;padding:8px 16px;color:#f3c98b;border-color:#6b4a1a}
 
-  main{padding:4px 18px;max-width:640px;margin:0 auto}
+  /* phone: one column; the two panes dissolve and their parts are ordered here */
+  main{padding:4px 14px;display:flex;flex-direction:column}
+  #weekPane,#dayPane{display:contents}
+  #banners{order:1} #nowbar{order:2} #week{order:3} #overdueSec{order:4} #list{order:5} #foot{order:6}
+  #foot[hidden]{display:none!important}
+  #dayHead,body:not(.week) #week,body.week #list,body.week #foot{display:none}
   .banner{border:1px solid #6b4a1a;color:#f3c98b;border-radius:14px;padding:11px 14px;margin-bottom:10px;background:#f0a9600d}
   .banner.err{border-color:#7a2d36;color:#ffb3bb;background:#ff5d730d}
   .banner.ok{border-color:#25603f;color:#9fe3b0;background:#4fd18b0d}
   .muted{color:var(--mute);font-size:14px}
-  h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);margin:18px 0 8px;font-weight:700}
-  h3{font-size:16px;margin:22px 0 8px;font-weight:700}
-  h3 .tag{color:var(--now);font-weight:600}
+  #dayHead{font-size:17px;margin:0;font-weight:700}
+  #dayHead .tag{color:var(--now)} #dayHead .x{color:var(--mute);font-weight:500;font-size:14px}
 
-  /* outlined rows (list + still-not-done) */
-  .row{display:flex;gap:12px;align-items:center;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);
-    background:color-mix(in srgb,var(--c) 7%,transparent);border-left:3px solid var(--c);border-radius:14px;padding:10px 12px;margin-bottom:8px;color:inherit;text-decoration:none}
-  .row .t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;min-width:78px}
+  /* week = 7 short rows */
+  .wd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;min-height:50px;align-content:center;text-align:left;border-radius:12px;padding:6px 12px;margin-bottom:5px;background:var(--card)}
+  .wd b{font-weight:650;font-size:15px} .wd em{font-style:normal;font-weight:650;color:var(--now);font-size:15px}
+  .wd .v{font-size:13px;color:var(--mute);align-self:center;font-variant-numeric:tabular-nums}
+  .wd .ws{grid-column:1/-1;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wd.now{border-color:color-mix(in srgb,var(--now) 65%,transparent)}
+  .wd.off{background:transparent;opacity:.45}
+
+  /* still not done: one folded line on phones, always open next to the day on wide screens */
+  #overdueSec{margin:0 0 6px}
+  #overdueSec summary{list-style:none;cursor:pointer;color:var(--warn);font-size:14px;font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}
+  #overdueSec summary::-webkit-details-marker{display:none}
+  #overdueSec summary:after{content:"›";transition:transform .15s} #overdueSec[open] summary:after{transform:rotate(90deg)}
+
+  /* rows: neutral card, the calendar color is only the thin bar on the left */
+  .row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-left:3px solid var(--c);border-radius:12px;padding:7px 12px;margin-bottom:6px;min-height:50px;color:inherit;text-decoration:none}
   .row .s{flex:1;min-width:0}
-  .row .n{font-weight:600;color:var(--c);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .row .src{font-size:12px;color:var(--mute)}
-  .row.past{opacity:.45}
-  .done{border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);padding:6px 12px;font-size:13px;flex:none}
+  .row .n{font-weight:600;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .row .src{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+  .row.past{opacity:.6}
+  .row.cur{border-color:color-mix(in srgb,var(--now) 65%,transparent);border-left-color:var(--c)}
+  .row.cur .src b{color:var(--now)}
+  .done{position:relative;border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);padding:7px 13px;font-size:13px;flex:none}
   .ok{color:var(--home);font-size:12px;flex:none}
-  .chk{width:30px;height:30px;border-radius:50%;padding:0;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);color:transparent;
+  .chk{position:relative;width:30px;height:30px;border-radius:50%;padding:0;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);color:transparent;
     display:grid;place-items:center;font-size:15px;font-weight:700;background:transparent}
+  .chk:after,.done:after{content:"";position:absolute;inset:-8px} /* finger-size target */
   .chk.on{border-color:var(--home);color:var(--home);background:color-mix(in srgb,var(--home) 15%,transparent)}
-  .blk .chk{position:absolute;top:6px;right:6px;width:26px;height:26px;font-size:13px}
-  .blk .n{padding-right:30px}
-  .pin .chk{width:22px;height:22px;font-size:12px;margin-left:2px}
   .checked{opacity:.5}
-  .checked .n,.checked .lb{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--c) 60%,transparent)}
+  .checked .n{text-decoration:line-through;text-decoration-color:var(--mute)}
   .miss{font-size:11px;color:var(--warn);opacity:.85}
 
-  /* timeline */
-  .allday{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-  .pill{border:1px solid var(--c);color:var(--c);border-radius:999px;padding:4px 10px;font-size:13px;text-decoration:none;background:color-mix(in srgb,var(--c) 8%,transparent)}
-  .tl{position:relative;margin-left:46px}
-  .hr{position:absolute;left:-46px;width:38px;text-align:right;font-size:11px;color:var(--dim);transform:translateY(-7px)}
-  .hl{position:absolute;left:0;right:0;border-top:1px solid var(--hour)}
-  .blk{position:absolute;border:1.5px solid var(--c);border-radius:14px;padding:7px 10px;overflow:hidden;color:var(--c);text-decoration:none;
-    background:color-mix(in srgb,var(--c) 9%,var(--bg));box-shadow:0 0 18px -10px var(--c)}
-  .blk .n{font-weight:650;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .blk .tt{font-size:12px;color:var(--mute);margin-top:1px}
-  .blk.past{opacity:.45;box-shadow:none}
-  .blk.nowb{box-shadow:0 0 22px -6px var(--c)}
-  .pin{position:absolute;display:flex;align-items:center;gap:6px;height:26px;border:1px solid var(--c);color:var(--c);border-radius:999px;padding:0 4px 0 10px;
-    font-size:12.5px;background:var(--bg);white-space:nowrap;overflow:hidden;transform:translateY(-13px);z-index:2;right:4px;text-decoration:none}
-  .pin .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .pin .done{padding:2px 8px;font-size:12px}
-  .pin.past{opacity:.5}
-  .nowl{position:absolute;left:-6px;right:0;border-top:2px solid var(--now);z-index:3}
-  .nowl:before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--now);box-shadow:0 0 10px var(--now)}
-  .nowl span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--now)}
+  .gap{color:var(--dim);font-size:13px;padding:1px 0 7px 15px}
+  .nowl{display:flex;align-items:center;gap:8px;color:var(--now);font-size:13px;font-weight:600;margin:2px 0 8px}
+  .nowl:after{content:"";flex:1;border-top:1.5px solid var(--now);opacity:.6}
 
   /* add sheet */
-  .fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:60px;height:60px;border-radius:50%;z-index:6;
-    border:1.5px solid var(--plan);color:var(--plan);font-size:30px;background:color-mix(in srgb,var(--plan) 12%,var(--bg));box-shadow:0 0 24px -6px var(--plan);display:grid;place-items:center;padding:0}
   .sheetBg{position:fixed;inset:0;background:#0009;z-index:7;display:none}
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;
     padding:16px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .22s ease;max-width:640px;margin:0 auto}
@@ -134,92 +131,92 @@
   .choices{display:grid;gap:8px;margin-top:10px}
   .choices button{border-radius:14px;padding:12px;text-align:left}
   .choices .best{border-color:var(--home);color:var(--home)}
-  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:18px}
-.legend[hidden],.hint[hidden]{display:none}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mute);margin-top:12px}
+  .ib{width:26px;height:26px;padding:0;font-size:12px;color:var(--mute);position:relative} .ib:after{content:"";position:absolute;inset:-9px}
   .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--c);margin-right:5px;vertical-align:-1px}
 
-  /* All screens (Dec 15): Pro, Pro Max, iPhone Duo closed (~380 wide) + open (~890 x 626), Mac.
-     Wide screens use the space: Day = timeline left + "Still not done" right; 3 days / Week = days side by side. */
   .sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 10px);overflow-y:auto;overscroll-behavior:contain}
-  @media (min-width:760px){
-    header{padding-left:max(18px,calc((100vw - 1100px)/2));padding-right:max(18px,calc((100vw - 1100px)/2))}
-    main{max-width:1100px}
-    body.span1 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:26px;align-content:start;
-      grid-template-areas:"b b" "n n" "l o" "l g" "l m" "l ."}
-    body.span1 #nowbar{grid-area:n}
-    body.span1 #banners{grid-area:b} body.span1 #list{grid-area:l} body.span1 #overdueSec{grid-area:o}
-    body.span1 main>.legend{grid-area:g;align-self:start} body.span1 main>p.muted{grid-area:m;align-self:start}
-    body.span1 #overdueSec{position:sticky;top:130px;align-self:start}
-    body.span1.mdone main{display:block;max-width:720px}
-    body:not(.span1) #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px;align-items:start}
-    body.span3 #list{grid-template-columns:repeat(3,minmax(0,1fr))}
-    #list .day h3{margin-top:12px}
-    /* narrow columns: time on its own small line above the title */
-    body:not(.span1) #list .row, body.span1 #overdueSec .row{flex-wrap:wrap;row-gap:2px;column-gap:10px}
-    body:not(.span1) #list .row .t, body.span1 #overdueSec .row .t{flex-basis:100%;min-width:0;font-size:12px}
-    .sheet{max-width:560px;border-radius:22px 22px 0 0}
-  }
 
-  /* Edges (Dec 15): keep content clear of the Duo's side camera strip / notch; the dark background still fills it. */
-  /* content runs under the iPhone Duo side strip, like MegaSaver (Dec 15) */
-  .fab{right:20px} /* bottom right is free on the Duo (the camera strip is only at the top) */
-  /* Small phones / Duo closed (~375 x 680, short): tighter so more of the day fits (Roman: "too big"). */
-  @media (max-width:440px){
-    header{padding:8px 14px 6px}
+  /* Duo open + Mac: week left, day right */
+  @media (min-width:600px){
+    :root{--hh:66px;--bb:72px}
+    header{height:var(--hh);padding:10px 18px}
     h1{font-size:24px}
-    .sub{font-size:13px}
-    .nav button{width:34px;height:34px}
-    .navb{width:40px;height:40px}
-    .chips{margin-top:8px}
-    .chips button{padding:5px 11px;font-size:14px}
-    main{padding:2px 14px}
-    .row{padding:8px 10px;margin-bottom:6px;gap:10px}
-    .row .t{min-width:64px;font-size:12px}
-    h3{margin:14px 0 6px}
-    .fab{width:52px;height:52px;font-size:26px}
-    .fab.logfab{right:84px;font-size:21px}
-    .seg button{padding:4px 9px;font-size:14px}
-    .chip.pause:not(.on) .pl{display:none} /* narrow: just the ⏸ icon so the chips stay on one line */
+    .titleRow{flex-wrap:nowrap} .tbox{width:212px}
+    #spanBtn{display:none}
+    main,body.week main{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:18px;align-items:start;padding:0 18px}
+    #weekPane{display:block;position:sticky;top:var(--hh);max-height:calc(100dvh - var(--hh) - var(--bb));overflow-y:auto;padding-top:6px;scrollbar-width:none}
+    #dayPane{display:block;min-width:0}
+    body #week,body.week #week,body.week #list,body.week #foot{display:block}
+    #dayHead{display:flex;align-items:center;gap:6px;white-space:nowrap;position:sticky;top:var(--hh);z-index:4;height:42px;background:var(--bg)}
+    .wd.sel{border-color:var(--plan);box-shadow:0 0 0 1px var(--plan) inset;opacity:1}
+    #overdueSec{margin-top:8px} #overdueSec summary{pointer-events:none;min-height:34px} #overdueSec summary:after{content:none}
+    .sheet{max-width:560px}
   }
+  /* Duo open, upright: the clock sits top right, so the header starts at the very top beside it */
+  @media (min-width:600px) and (max-width:700px){ header{padding-right:120px} }
+  @media (min-width:701px) and (max-width:759px){ header{height:auto;padding-top:calc(env(safe-area-inset-top) + 10px)} }
+  /* Duo open sideways + Mac: the buttons go up into the header, no bar at the bottom */
+  @media (min-width:760px){
+    :root{--bb:0px;--side:max(18px,calc((100vw - 1100px)/2))}
+    body{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
+    header{padding-left:var(--side)}
+    main,body.week main{max-width:1100px;margin:0 auto;grid-template-columns:290px minmax(0,1fr);column-gap:24px}
+    #bar{left:auto;bottom:auto;top:11px;right:var(--side);padding:0;border:0} #bar .sp{display:none}
+  }
+  @media (min-width:760px) and (max-width:1000px){ #bar{right:104px} } /* clear of the Duo's clock */
+  @media (min-width:1136px){ main,body.week main{padding:0} }
+  @media (min-width:600px) and (max-height:500px){ /* a normal iPhone held sideways: notch on the side */
+    header,main,body.week main{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))} }
 </style>
 </head>
 <body>
 <header>
-  <div class="titleRow"><!-- arrows on both sides of the title, top left: the right corner sits under the Duo camera strip (Dec 15) -->
+  <div class="titleRow"><!-- arrows on both sides of the title, top left: the right corner sits under the Duo camera strip / clock -->
     <button id="prev" class="navb" aria-label="Previous">‹</button>
-    <div style="min-width:0">
+    <div class="tbox">
       <h1 id="title">Today</h1>
       <div class="sub" id="sub">…</div>
     </div>
     <button id="next" class="navb" aria-label="Next">›</button>
-  </div>
-  <div class="chips">
-    <button class="chip" id="modeBtn">Done</button>
-    <button class="chip" id="spanBtn">Week</button>
-    <button class="chip today" id="today" hidden>Back to today</button>
-    <button class="chip pause" id="pauseBtn" hidden></button>
+    <button id="today" hidden>Today</button>
   </div>
 </header>
+<nav id="bar">
+  <button id="modeBtn">Done</button>
+  <button id="spanBtn">Week</button>
+  <button id="pauseBtn" hidden></button>
+  <span class="sp"></span>
+  <button class="rnd" id="logFab" aria-label="Log what I'm doing" title="Log what I'm doing">⏱</button>
+  <button class="rnd" id="fab" aria-label="Add to plan" title="Add">＋</button>
+</nav>
 
 <main>
-  <div id="banners"></div>
-  <div id="nowbar"></div>
-  <section id="overdueSec" hidden>
-    <h2>Still not done</h2>
-    <div id="overdue"></div>
-  </section>
-  <div id="list"><p class="muted">Loading…</p></div>
-  <div class="legend">
-    <span style="--c:var(--cPlan)"><i></i>Plan</span>
-    <span style="--c:var(--cHome)"><i></i>Home</span>
-    <span style="--c:var(--cFamily)"><i></i>Family</span>
-    <span style="--c:var(--rem)"><i></i>Reminder</span>
+  <div id="weekPane">
+    <div id="week"></div>
+    <details id="overdueSec" hidden>
+      <summary id="overdueSum">Still not done</summary>
+      <div id="overdue"></div>
+    </details>
   </div>
-  <p class="muted hint">Tap a plan item to change or delete it in Calendar. Pull down to refresh.</p>
+  <div id="dayPane">
+    <h2 id="dayHead"></h2>
+    <div id="banners"></div>
+    <div id="nowbar"></div>
+    <div id="list"><p class="muted">Loading…</p></div>
+    <div id="foot">
+      <div class="legend">
+        <span style="--c:var(--cPlan)"><i></i>Plan</span>
+        <span style="--c:var(--cHome)"><i></i>Home</span>
+        <span style="--c:var(--cFamily)"><i></i>Family</span>
+        <span style="--c:var(--rem)"><i></i>Reminder</span>
+        <button type="button" class="ib" id="hintBtn" aria-label="Help">i</button>
+      </div>
+      <p class="muted" id="hint" hidden>Tap a plan item to change or delete it in Calendar. Pull down to refresh. Swipe right to go back.</p>
+    </div>
+  </div>
 </main>
 
-<button class="fab" id="fab" aria-label="Add to plan">＋</button>
-<button class="fab logfab" id="logFab" aria-label="Log what I'm doing">⏱</button>
 <div class="sheet" id="lsheet"><div class="grab"></div><div id="lbody"></div></div>
 <div class="sheetBg" id="sheetBg"></div>
 <div class="sheet" id="sheet">
@@ -237,7 +234,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-22.1";
+const VERSION = "2026-12-22.2";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -398,21 +395,43 @@ async function loadDay(){
   if (!DEMO && key() && Date.now()-GOT > 3000){ if (SNAP) await render(); await pull(); }
   await render();
 }
+const TWO = matchMedia("(min-width:600px)");  // week + day side by side (Duo open, Mac)
+const weekMode = ()=> TWO.matches || span===7;
+function weekStart(d){ return addDays(startOfDay(d), -((d.getDay()+6)%7)); } // Monday
+function fmtRange(a,b){ const f = d=>d.toLocaleDateString([], {month:"short", day:"numeric"}); return `${f(a)} – ${a.getMonth()===b.getMonth() ? b.getDate() : f(b)}`; }
+function tRange(s,e){ const a=fmtT(s), b=fmtT(e), m=/\s*[ap]\.?m\.?$/i, x=a.match(m), y=b.match(m); return (x && y && x[0]===y[0] ? a.replace(m,"") : a) + "–" + b; } // 10:07–10:20 AM
+let RSEQ = 0, WASWEEK = null;
+function weekRow(d, today0, value, titles, off){
+  const now = sameDay(d,today0), txt = [...new Set(titles.map(t=>t.replace(/\s+/g," ").trim()))].join(", ");
+  return `<button type="button" class="wd ${now?"now":""} ${sameDay(d,day)?"sel":""} ${off?"off":""}" data-day="${ymd(d)}" ${off?"disabled":""}><span><b>${d.toLocaleDateString([], {weekday:"short"})} ${d.getDate()}</b>${now?" <em>Today</em>":""}</span><span class="v">${esc(value)}</span><span class="ws">${esc(txt) || (off?"":"–")}</span></button>`;
+}
+function heads(today0, extraWeek, extraDay){ // title says where you are: which week or day, Plan or Done
+  const mode = MODE==="done" ? "Done" : "Plan", ws = weekStart(day), n = Math.round((ws - weekStart(today0))/6048e5), isToday = sameDay(day,today0);
+  const join = a => a.filter(Boolean).join(" · ");
+  if (weekMode()){
+    $("title").textContent = {"-1":"Last week","0":"This week","1":"Next week"}[n] || fmtRange(ws, addDays(ws,6));
+    $("sub").textContent = join([mode, [-1,0,1].includes(n) && fmtRange(ws, addDays(ws,6)), extraWeek]);
+  } else {
+    $("title").textContent = isToday ? "Today" : day.toLocaleDateString([], {weekday:"long"});
+    $("sub").textContent = join([mode, fmtD(day), extraDay]);
+  }
+  $("dayHead").innerHTML = `${isToday?'<span class="tag">Today</span><span class="x">·</span>':""}<span>${fmtD(day)}</span>${extraDay?`<span class="x">· ${esc(extraDay)}</span>`:""}`;
+}
 async function render(){
+  const me = ++RSEQ;
   $("banners").innerHTML="";
   const today0 = startOfDay(new Date());
-  const isToday = sameDay(day, today0);
-  // Done view looks back: the range ends today instead of going into the future
-  if (MODE==="done" && span>1 && day<=today0 && addDays(day,span-1)>today0) day = addDays(today0, -(span-1));
-  const days = Array.from({length:span}, (_,i)=>addDays(day,i));
-  $("title").textContent = span>1 ? `${fmtD(day).replace(/,.*/,"")} – ${fmtD(addDays(day,span-1)).replace(/,.*/,"")}` : (isToday ? "Today" : day.toLocaleDateString([], {weekday:"long"}));
-  $("sub").textContent = span>1 ? `${fmtD(day)} – ${fmtD(addDays(day,span-1))}` : fmtLong(day);
-  $("today").hidden = days.some(d=>sameDay(d,today0));
+  if (MODE==="done" && day>today0) day = today0; // Done looks back
+  const ws = weekStart(day), days = Array.from({length:7}, (_,i)=>addDays(ws,i));
+  heads(today0);
+  $("today").hidden = !TWO.matches && span===7 ? sameDay(ws, weekStart(today0)) : sameDay(day,today0);
+  $("next").disabled = MODE==="done" && (weekMode() ? addDays(ws,7)>today0 : day>=today0);
   $("spanBtn").textContent = span===1 ? "Week" : "Day";   // Dec 21: one toggle, shows where a tap takes you
-  ["span1","span3","span7"].forEach(c=>document.body.classList.toggle(c, c==="span"+span));
+  document.body.classList.toggle("week", weekMode());
   document.body.classList.toggle("mdone", MODE==="done");
   $("modeBtn").textContent = MODE==="done" ? "Plan" : "Done";
-  document.querySelector(".legend").hidden = MODE==="done"; document.querySelector(".hint").hidden = MODE==="done";
+  $("foot").hidden = MODE==="done";
+  if (weekMode()!==WASWEEK){ WASWEEK = weekMode(); $("overdueSec").open = WASWEEK; } // folded in the phone's Day view, so today stays on the first screen
 
   if (!key()){ $("list").innerHTML=""; window.Gate && Gate.login(); return; }
   if (!DEMO){
@@ -423,7 +442,7 @@ async function render(){
     try{
       PAUSED = await state("input_boolean.plan_paused")==="on";
       pauseUI();
-      if (PAUSED){
+      if (PAUSED && MODE!=="done"){
         const why = await state("input_text.plan_pause_reason");
         banner(`⏸ Plan paused${why?` (${esc(why)})`:""}. Nudges are off.`);
       }
@@ -433,8 +452,11 @@ async function render(){
   if (DEMO) pauseUI();
   if (!DEMO) loadColors();
   await loadRun();
-  if (MODE==="done"){ $("overdueSec").hidden = true; return loadDone(days, today0); }
-  const {events, rems} = await fetchAll(day, addDays(day,span));
+  if (me!==RSEQ) return;
+  if (!DEMO && (ymd(ws) < SNAP.from || ymd(addDays(ws,7)) > SNAP.to) && !EXTRA.has(ymd(ws)+"|"+ymd(addDays(ws,7)))){ $("week").innerHTML=""; $("list").innerHTML='<p class="muted">Loading…</p>'; }
+  if (MODE==="done"){ $("overdueSec").hidden = true; return loadDone(days, today0, me); }
+  const {events, rems} = await fetchAll(ws, addDays(ws,7));
+  if (me!==RSEQ) return; // a newer tap is already drawing
 
   // reminders: on their day, and overdue ones again every day from today at the same time
   const items = events.slice();
@@ -450,87 +472,48 @@ async function render(){
     if (!days.some(d=>sameDay(d,m.s)) || shown.has(k)) return;
     items.push({title:m.title.replace(/^⏰ /,""), s:m.s, pin:true, c:"var(--rem)", src:"Reminder", fromMark:true});
   });
-  if (span===1){
-    const di = items.filter(it=>sameDay(it.s,day));
-    const n = di.filter(it=>marks.has(markKey(it))).length;
-    if (di.length) $("sub").textContent = `${fmtLong(day)} · ${n} of ${di.length} done`;
-  }
+  // past calendar events stay on their own day; only Reminders carry over (Roman, Dec 14)
+  $("overdueSec").hidden = !overdue.length;
+  $("overdueSum").textContent = `Still not done: ${overdue.length}`;
+  $("overdue").innerHTML = overdue.map(o=>
+    `<div class="row" style="--c:var(--rem)"><span class="s"><div class="n">${esc(o.title)}</div><div class="src">since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:o.due, c:"var(--rem)"}) /* Dec 21: tick is saved on the reminder's own due day, not today */}</div>`).join("");
 
-  const carry = []; // Dec 21: past calendar events stay on their own day; only Reminders carry over (Roman, Dec 14)
-
-  $("overdueSec").hidden = !overdue.length && !carry.length;
-  $("overdue").innerHTML = carry.map(it=>
-    `<div class="row" style="--c:${it.c}"><span class="t">${fmtT(it.s)}</span>
-     <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)} · not done on ${fmtD(it.s)}</div></span>
-     <button type="button" class="chk" style="--c:var(--mute);color:var(--mute)" data-skip="${esc("skip: "+markKey(it))}" aria-label="Not needed">✕</button>${chk(it)}</div>`).join("") +
-   overdue.map(o=>
-    `<div class="row" style="--c:var(--rem)"><span class="t">${fmtT(o.due)}</span>
-     <span class="s"><div class="n">${esc(o.title)}</div><div class="src">not done since ${fmtD(o.due)}</div></span>${doneBtn(o.uid,o.dueRaw,{title:o.title, uid:o.uid, s:o.due, c:"var(--rem)"}) /* Dec 21: tick is saved on the reminder's own due day, not today */}</div>`).join("");
-
-  $("list").innerHTML = span===1 ? timeline(day, items) : days.map(d=>{
-    const di = items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
-    return `<section class="day"><h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}</h3>` +
-      (di.length ? di.map(listRow).join("") : '<p class="muted">Nothing planned.</p>') + `</section>`;
-  }).join("");
+  const of = d => items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
+  const count = di => { const n = di.filter(isDone).length; return !di.length ? "" : n ? `${n} of ${di.length} done` : `${di.length} planned`; };
+  $("week").innerHTML = days.map(d=>{ const di = of(d); return weekRow(d, today0, count(di), di.map(x=>x.title)); }).join("");
+  const di = of(day);
+  heads(today0, "", count(di));
+  $("list").innerHTML = agenda(day, di);
 }
 
 function isDone(it){ return marks.has(markKey(it)); }
 function missTag(it){ return !isDone(it) && !it.uid && (it.allDay ? startOfDay(it.s) < startOfDay(new Date()) : (it.e||it.s) < new Date()) ? ' <span class="miss">· not done</span>' : ""; }
 function listRow(it){
-  const now = new Date();
-  const t = it.allDay ? "All day" : fmtT(it.s) + (it.e ? "–"+fmtT(it.e) : "");
-  const st = isDone(it) ? "checked" : (!it.allDay && (it.e||it.s) < now ? "past" : "");
-  if (it.uid) return `<div class="row ${st}" style="--c:${it.c}"><span class="t">${t}</span>
-    <span class="s"><div class="n">${it.title.startsWith("🔁")?"":"⏰ "}${esc(it.title)}</div><div class="src">${esc(it.src)}</div></span>${doneBtn(it.uid,it.dueRaw,it)}</div>`;
-  if (it.fromMark) return `<div class="row checked" style="--c:${it.c}"><span class="t">${t}</span>
-    <span class="s"><div class="n">⏰ ${esc(it.title)}</div><div class="src">Reminder</div></span>${chk(it)}</div>`;
-  return `<a class="row ${st}" style="--c:${it.c}" href="${calshow(it.s)}"><span class="t">${t}</span>
-    <span class="s"><div class="n">${esc(it.title)}</div><div class="src">${esc(it.src)}${missTag(it)}</div></span>${chk(it)}</a>`;
+  const now = new Date(), cur = !it.allDay && it.e && it.s<=now && now<it.e;
+  const st = isDone(it) || it.fromMark ? "checked" : cur ? "cur" : (!it.allDay && (it.e||it.s) < now ? "past" : "");
+  const t = [it.allDay ? "All day" : it.e ? tRange(it.s,it.e) : fmtT(it.s), !it.allDay && it.e && it.e-it.s>=300000 ? dur(it.e-it.s) : "", it.src==="Plan" ? "" : esc(it.src)].filter(Boolean).join(" · ") + (cur && !isDone(it) ? " · <b>now</b>" : "");
+  const rem = it.uid || it.fromMark, name = `${rem && !it.title.startsWith("🔁")?"⏰ ":""}${esc(it.title)}`;
+  const body = `<span class="s"><div class="n">${name}</div><div class="src">${t}${rem?"":missTag(it)}${it.clash?` <span class="miss">· same time as ${esc(it.clash)}</span>`:""}</div></span>`;
+  return rem ? `<div class="row ${st}" style="--c:${it.c}">${body}${it.uid ? doneBtn(it.uid,it.dueRaw,it) : chk(it)}</div>`
+    : `<a class="row ${st}" style="--c:${it.c}" href="${calshow(it.s)}">${body}${chk(it)}</a>`;
 }
-
-function timeline(d, all){
-  const H = matchMedia("(max-width:440px)").matches ? 52 : 64, now = new Date(); // tighter hours on small phones / Duo closed
-  const di = all.filter(it=>sameDay(it.s,d));
-  const allDay = di.filter(it=>it.allDay), blocks = di.filter(it=>!it.allDay && !it.pin && it.e), pins = di.filter(it=>it.pin || (!it.allDay && !it.e));
-  let h0 = 7, h1 = 22;
-  di.filter(it=>!it.allDay).forEach(it=>{ h0 = Math.min(h0, it.s.getHours()); h1 = Math.max(h1, Math.ceil(((it.e||it.s).getHours()*60 + (it.e||it.s).getMinutes())/60)); });
-  if (sameDay(d,now)) { h0 = Math.min(h0, now.getHours()); h1 = Math.max(h1, now.getHours()+1); }
-  h1 = Math.min(h1, 24);
-  const y = t => ((t.getHours()-h0)*60 + t.getMinutes()) * H/60;
-  let html = allDay.length ? `<div class="allday">${allDay.map(a=>`<a class="pill ${isDone(a)?"checked":""}" style="--c:${a.c};display:inline-flex;align-items:center;gap:6px;padding-right:4px" href="${calshow(a.s)}"><span class="lb">${esc(a.title)}</span>${chk(a)}</a>`).join("")}</div>` : "";
-  html += `<div class="tl" style="height:${(h1-h0)*H}px">`;
-  for (let h=h0; h<=h1; h++){
-    const lbl = h===24 ? "12 AM" : new Date(2000,0,1,h).toLocaleTimeString([], {hour:"numeric"});
-    html += `<div class="hr" style="top:${(h-h0)*H}px">${lbl}</div><div class="hl" style="top:${(h-h0)*H}px"></div>`;
-  }
-  // overlapping blocks side by side
-  blocks.sort((a,b)=>a.s-b.s || b.e-a.e);
-  const cols = []; let group = [], groupEnd = 0;
-  const flush = ()=>{ const n = Math.max(...group.map(g=>g.col))+1; group.forEach(g=>g.n=n); group=[]; };
-  blocks.forEach(b=>{
-    if (group.length && b.s >= groupEnd) { flush(); cols.length=0; }
-    let c = cols.findIndex(end=>end<=b.s); if (c<0){ c=cols.length; cols.push(b.e); } else cols[c]=b.e;
-    b.col=c; group.push(b); groupEnd = Math.max(groupEnd, +b.e);
+// Dec 22: a list instead of the hour grid (15 hours never fit a screen); free time and "now" are shown between the rows
+function agenda(d, di){
+  const now = new Date(), today = sameDay(d,now), line = `<div class="nowl">${fmtT(now)}</div>`;
+  if (!di.length) return (today ? line : "") + '<p class="muted">Nothing planned.</p>';
+  let html = "", end = null, last = null, shown = !today;
+  di.forEach(it=>{
+    if (!it.allDay){
+      let from = end;
+      if (!shown && it.s > now){ shown = true; if (!end || end <= now){ html += line; from = now; } }
+      if (from && it.s - from >= 30*60000) html += `<div class="gap">${dur(it.s-from)} free</div>`;
+      if (it.e && last && last.e > it.s) it.clash = last.title; // the hour grid used to show this side by side
+      if (it.e && (!last || it.e > last.e)) last = it;
+      end = new Date(Math.max(end||0, it.e||it.s));
+    }
+    html += listRow(it);
   });
-  if (group.length) flush();
-  blocks.forEach(b=>{
-    const top = y(b.s), hgt = Math.max(y(b.e)-top-3, 26);
-    const w = 100/b.n, cls = isDone(b) ? "checked" : (b.e < now ? "past" : (b.s<=now && now<b.e ? "nowb" : ""));
-    html += `<a class="blk ${cls}" style="--c:${b.c};top:${top+1}px;height:${hgt}px;left:calc(${b.col*w}% + 4px);width:calc(${w}% - 8px)" href="${calshow(b.s)}">
-      <div class="n">${esc(b.title)}</div>${hgt>40?`<div class="tt">${fmtT(b.s)} – ${fmtT(b.e)}${b.src!=="Plan"?" · "+esc(b.src):""}${missTag(b)}</div>`:""}${chk(b)}</a>`;
-  });
-  pins.sort((a,b)=>a.s-b.s).forEach((p,i,arr)=>{
-    const same = arr.slice(0,i).filter(q=>Math.abs(q.s-p.s)<20*60000).length; // stack pins that are close in time
-    const cls = isDone(p) ? "checked" : (p.s < now ? "past" : "");
-    const label = `<span class="lb">${fmtT(p.s)} · ${p.uid && !p.title.startsWith("🔁")?"⏰ ":""}${esc(p.title)}</span>`;
-    html += p.uid
-      ? `<div class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${doneBtn(p.uid,p.dueRaw,p)}</div>`
-      : p.fromMark ? `<div class="pin checked" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px">${label}${chk(p)}</div>`
-      : `<a class="pin ${cls}" style="--c:${p.c};top:${y(p.s)+same*30}px;left:8px;padding-right:4px" href="${calshow(p.s)}">${label}${chk(p)}</a>`;
-  });
-  if (sameDay(d,now)) html += `<div class="nowl" style="top:${y(now)}px"><span>${fmtT(now)}</span></div>`;
-  html += `</div>`;
-  if (!di.length) html = '<p class="muted">Nothing planned.</p>' + html;
+  if (!shown && (!end || end <= now)) html += line;
   return html;
 }
 
@@ -610,7 +593,7 @@ async function choose(line){
     if (!skipped){
       $("what").value=""; $("when").value="";
       const s = await state("input_text.plan_check_start"); const d = parseHaLocal(s);
-      setTimeout(()=>{ closeSheet(); out.innerHTML=""; if (d && span===1) day = startOfDay(d); loadDay(); }, 1500);
+      setTimeout(()=>{ closeSheet(); out.innerHTML=""; if (d) day = startOfDay(d); loadDay(); }, 1500);
     }
   }catch(e){ out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
 }
@@ -619,7 +602,7 @@ async function choose(line){
 const LOGCAL = "calendar.romans_day";
 function setMode(m){ MODE=m; if (m==="plan" && day < startOfDay(new Date())) day = startOfDay(new Date()); localStorage.setItem("tp_mode",m); loadDay(); }
 $("modeBtn").onclick = ()=> setMode(MODE==="done" ? "plan" : "done");
-function dur(ms){ const m = Math.max(0, Math.round(ms/60000)); return m>=60 ? `${Math.floor(m/60)} h ${m%60} min` : `${m} min`; }
+function dur(ms){ const m = Math.max(0, Math.round(ms/60000)); return m>=60 ? `${Math.floor(m/60)} h${m%60 ? ` ${m%60} min` : ""}` : `${m} min`; }
 function naive(d, t){ return `${d}T${t}:00`; }
 async function loadRun(){
   try{
@@ -631,18 +614,19 @@ async function loadRun(){
   }catch(e){ RUN = null; }
   $("logFab").classList.toggle("run", !!RUN);
   // what's running now, on top of both views (Dec 21: Roman couldn't see his running task in Plan)
-  $("nowbar").innerHTML = RUN ? `<div class="row runc"><span class="t">Now</span><span class="s"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(new Date()-RUN.started)}${RUN.hold?` · ⏸ <b>${esc(RUN.hold)}</b> on hold`:""}</div></span>
+  $("nowbar").innerHTML = RUN ? `<div class="row runc"><span class="s" data-run="1"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(new Date()-RUN.started)}${RUN.hold?` · ⏸ <b>${esc(RUN.hold)}</b> on hold`:""}</div></span>
     <span class="nbtn">${RUN.hold?`<button type="button" class="done" style="--c:var(--home)" data-stop="done">Back to it</button><button type="button" class="done" style="--c:var(--now)" data-stop="stop_all">Stop all</button>`
       :`<button type="button" class="done" style="--c:var(--now)" data-stop="done">Stop</button>`}</span></div>` : "";
   $("nowbar").querySelectorAll("[data-stop]").forEach(b=> b.onclick = async ()=>{ b.disabled = true; b.textContent="…";
     try{ await logCall("done", b.dataset.stop==="stop_all" ? "stop_all" : "switch"); }
     catch(e){ b.disabled=false; banner(esc(e.message),"err"); } });
 }
-async function loadDone(days, today0){
+async function loadDone(days, today0, me){
   let evs = [];
   try{
-    evs = DEMO ? demoLogs(days[0]) : (await calEvents(LOGCAL, days[0], addDays(days[days.length-1],1)));
+    evs = DEMO ? demoLogs(days[0], today0) : (await calEvents(LOGCAL, days[0], addDays(days[days.length-1],1)));
   }catch(e){ banner(`Couldn't read Roman's day: ${esc(e.message)}`,"err"); }
+  if (me!==RSEQ) return;
   LOGS = new Map();
   const items = evs.map(e=>{
     const allDay = !!e.start.date;
@@ -651,23 +635,23 @@ async function loadDone(days, today0){
       e: allDay ? new Date(e.end.date+"T00:00:00") : parseHaLocal(e.end.dateTime)};
     LOGS.set(it.uid, it); return it;
   });
-  const now = new Date();
-  $("list").innerHTML = days.filter(d=> d<=today0).map(d=>{ // future days: nothing done yet, so not shown
-    const di = items.filter(it=> it.allDay ? (startOfDay(it.s)<=d && d<it.e) : sameDay(it.s,d)).sort((a,b)=>(b.allDay-a.allDay)||(a.s-b.s));
-    const run = RUN && sameDay(d, today0) ? RUN : null;
-    const total = di.filter(x=>!x.allDay).reduce((n,x)=>n+(x.e-x.s),0) + (run ? now-run.started : 0);
-    const rows = di.map(it=> it.allDay
-      ? `<button type="button" class="row lrow" data-log="${esc(it.uid)}" style="--c:var(--mute)"><span class="t">All day</span><span class="s"><div class="n">${esc(it.title)}</div></span></button>`
-      : `<button type="button" class="row lrow" data-log="${esc(it.uid)}"><span class="t">${fmtT(it.s)}–${fmtT(it.e)}</span><span class="s"><div class="n">${esc(it.title)}</div>${/quick|interrupted|continued/.test(it.tag)?`<div class="src ${/quick/.test(it.tag)?"tagq":"tagi"}">${esc(it.tag)}</div>`:""}</span><span class="d">${dur(it.e-it.s)}</span></button>`).join("")
-      + (run ? `<button type="button" class="row lrow runc" data-run="1"><span class="t">${fmtT(run.started)}–now</span><span class="s"><div class="n">${esc(run.task)}</div><div class="src">running${run.hold?` · ⏸ ${esc(run.hold)} on hold`:""}</div></span><span class="d">${dur(now-run.started)}</span></button>` : "");
-    return `<section class="day"><h3>${sameDay(d,today0)?'<span class="tag">Today · </span>':""}${fmtD(d)}${total?` <span class="sumt">· ${dur(total)}</span>`:""}</h3>` +
-      (rows || '<p class="muted">Nothing logged.</p>') + `</section>`;
-  }).join("");
-  if (!$("list").innerHTML) $("list").innerHTML = '<p class="muted">Nothing done yet: these days are still ahead.</p>';
-  if (span===1) $("sub").textContent = `${fmtLong(day)} · what I did`;
+  const now = new Date(); let week = 0;
+  const of = d => items.filter(it=> it.allDay ? (startOfDay(it.s)<=d && d<it.e) : sameDay(it.s,d)).sort((a,b)=>(b.allDay-a.allDay)||(a.s-b.s));
+  const total = d => of(d).filter(x=>!x.allDay).reduce((n,x)=>n+(x.e-x.s),0) + (RUN && sameDay(d,today0) ? now-RUN.started : 0);
+  $("week").innerHTML = days.map(d=>{ const t = total(d); week += t;
+    return weekRow(d, today0, t ? dur(t) : "", of(d).map(x=>x.title).concat(RUN && sameDay(d,today0) ? RUN.task : []), d>today0); }).join("");
+  const di = of(day), t = total(day);
+  heads(today0, week ? dur(week) : "", t ? dur(t) : "");
+  $("list").innerHTML = di.map(it=> `<button type="button" class="row lrow" data-log="${esc(it.uid)}" ${it.allDay?'style="--c:var(--mute)"':""}><span class="s"><div class="n">${esc(it.title)}</div><div class="src">${it.allDay ? "All day" : tRange(it.s,it.e)}${/quick|interrupted|continued/.test(it.tag)?` · <span class="${/quick/.test(it.tag)?"tagq":""}">${esc(it.tag)}</span>`:""}</div></span>${it.allDay?"":`<span class="d">${dur(it.e-it.s)}</span>`}</button>`).join("")
+    || (RUN && sameDay(day,today0) ? "" : '<p class="muted">Nothing logged.</p>'); // the running task is the green row on top
 }
-function demoLogs(d0){ const f=(h,m)=>{const x=new Date(d0); x.setHours(h,m,0,0); return x;}, iso=x=>`${ymd(x)}T${hm(x)}:00-05:00`;
-  return [["Dogs + bathroom",9,5,9,40,""],["Job search",10,0,10,40,"interrupted"],["Coffee pod stand",10,40,10,55,"quick task"],["Job search",10,55,11,48,"continued"],["Lunch",11,50,12,35,""]].map(([t,a,b,c,e,g],i)=>({uid:"demo"+i, summary:t, description:g, start:{dateTime:iso(f(a,b))}, end:{dateTime:iso(f(c,e))}})); }
+function demoLogs(d0, today0){ // like Roman's screenshots of Dec 22
+  const f=(d,h,m)=>{const x=new Date(d); x.setHours(h,m,0,0); return x;}, iso=x=>`${ymd(x)}T${hm(x)}:00-05:00`, y=addDays(today0,-1);
+  const L = [[y,"Looking for coffee pod holder",10,7,10,20,""],[y,"Finance",10,20,10,26,""],[y,"Dishwasher",10,35,10,51,"interrupted"],[y,"Toogoodtogo",10,51,11,5,"quick task"],[y,"Mac, time, budget fixing",11,10,12,0,""],[y,"Fridge food",12,25,13,47,""],[y,"Job",14,1,14,28,""],[y,"Nap",14,28,14,54,""],[y,"Laundry",15,16,15,40,""],
+    [today0,"Looking for tiles",10,32,10,48,""],[today0,"Job",13,19,13,29,""]].map(([d,t,a,b,c,e,g],i)=>({uid:"demo"+i, summary:t, description:g, start:{dateTime:iso(f(d,a,b))}, end:{dateTime:iso(f(d,c,e))}}));
+  L.push({uid:"demoS", summary:"⏸ Plan skipped: sick", start:{date:ymd(addDays(today0,-9))}, end:{date:ymd(y)}});
+  const a=ymd(d0), b=ymd(addDays(d0,7)); return L.filter(e=>{ const s=e.start.date||e.start.dateTime.slice(0,10), n=e.end.date||e.end.dateTime.slice(0,10); return s<b && n>=a; });
+}
 
 function openL(html){ $("lbody").innerHTML = html; $("lsheet").classList.add("open"); $("sheetBg").style.display="block"; }
 // ⏱ Log: same as the Log shortcut (script.time_log): starting a new task saves the running one
@@ -694,11 +678,15 @@ async function logCall(text, mode){ // script.time_log v3: mode switch / interru
   const msg = DEMO ? "✅ Saved" : await state("sensor.time_log_confirm");
   closeSheet(); await loadDay(); if (msg) banner(esc(msg),"ok");
 }
+let SENDING = false;
 async function logSend(text, mode){
-  if (!text) return;
+  if (!text || SENDING) return;
+  SENDING = true; // one tap = one start (Dec 22: three taps on Start within 3 s made three "Job" entries)
   $("logOut").innerHTML = '<p class="muted">Saving…</p>';
+  document.querySelectorAll("#logForm button").forEach(b=>b.disabled=true);
   try{ await logCall(text, mode||"switch"); }
-  catch(e){ $("logOut").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  catch(e){ $("logOut").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; document.querySelectorAll("#logForm button").forEach(b=>b.disabled=false); }
+  finally{ SENDING = false; }
 }
 function editRun(){
   openL(`<form class="lform" id="runForm" autocomplete="off">
@@ -741,7 +729,8 @@ function editLog(uid){
       closeSheet(); loadDay(); }catch(err){ b.disabled=false; out(err.message); }
   };
   $("editForm").onsubmit = async ev=>{ ev.preventDefault();
-    const name = $("eName").value.trim(); if (!name) return;
+    const name = $("eName").value.trim(); if (!name || SENDING) return;
+    SENDING = true;
     try{
       if (it && it.allDay){ if (!DEMO)await doCmd({op:"log_update", uid:it.uid, event:{summary:name, dtstart:ymd(it.s), dtend:ymd(it.e)}}); }
       else {
@@ -753,10 +742,11 @@ function editLog(uid){
       }
       closeSheet(); loadDay();
     }catch(err){ out(err.message); }
+    finally{ SENDING = false; }
   };
 }
 document.addEventListener("click", ev=>{
-  const b = ev.target.closest("button[data-log],button[data-run]"); if (!b) return;
+  const b = ev.target.closest("[data-log],[data-run]"); if (!b) return;
   ev.preventDefault(); b.dataset.run ? editRun() : editLog(b.dataset.log);
 });
 
@@ -791,13 +781,20 @@ $("pauseBtn").onclick = async ()=>{
     if (dx<70 || Math.abs(dy)>dx*0.5 || Date.now()-t0>700) return;
     if ($("sheet").classList.contains("open") || $("lsheet").classList.contains("open")) { closeSheet(); return; }
     if (document.querySelector(".banner .pchoice")) { $("banners").innerHTML=""; return; }
-    $("prev").click();
+    if (!TWO.matches && FROMWEEK){ FROMWEEK = false; span = 7; loadDay(); return; } // opened from the week: back to the week
+    if (TWO.matches || span===1) go(-1); else go(-7);
   }, {passive:true});
 })();
-$("prev").onclick = ()=>{ day = addDays(day,-span); loadDay(); };
-$("next").onclick = ()=>{ day = addDays(day, span); loadDay(); };
-$("today").onclick = ()=>{ day = startOfDay(new Date()); loadDay(); };
-$("spanBtn").onclick = ()=>{ span = span===1 ? 7 : 1; localStorage.setItem("tp_span",span); loadDay(); };
+let FROMWEEK = false;
+function go(n){ day = addDays(day,n); scrollTo(0,0); loadDay(); }
+$("prev").onclick = ()=> go(weekMode() ? -7 : -1);
+$("next").onclick = ()=> go(weekMode() ? 7 : 1);
+$("today").onclick = ()=>{ day = startOfDay(new Date()); scrollTo(0,0); loadDay(); };
+$("spanBtn").onclick = ()=>{ FROMWEEK = false; span = span===1 ? 7 : 1; localStorage.setItem("tp_span",span); scrollTo(0,0); loadDay(); };
+$("week").addEventListener("click", ev=>{ const b = ev.target.closest("[data-day]"); if (!b) return;
+  day = new Date(b.dataset.day+"T00:00:00"); if (!TWO.matches){ span = 1; FROMWEEK = true; } scrollTo(0,0); loadDay(); });
+$("hintBtn").onclick = ()=>{ $("hint").hidden = !$("hint").hidden; };
+TWO.addEventListener("change", ()=>{ render(); }); // Duo folded / unfolded
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadDay(); });
 setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input")) loadDay(); }, 150*1000); // while open: keeps the fast link to Home Assistant awake
 (function(){ // pull to refresh
