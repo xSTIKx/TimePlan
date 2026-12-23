@@ -42,14 +42,13 @@
   #bar .sp{flex:1}
   .rnd{width:48px;height:44px;padding:0;display:grid;place-items:center;font-size:22px;border-color:var(--plan);color:var(--plan)}
   #logFab{border-color:var(--home);color:var(--home)}
-  #logFab.run{box-shadow:0 0 0 2px color-mix(in srgb,var(--home) 35%,transparent)}
+  #logFab.run{border-color:var(--now);box-shadow:0 0 0 2px color-mix(in srgb,var(--now) 30%,transparent)}
   #pauseBtn{color:var(--mute);padding:7px 10px}
   body.mdone #pauseBtn{display:none}
   #pauseBtn{white-space:nowrap} #pauseBtn:not(.on) .pl{display:none}
   @media (max-width:440px){ #pauseBtn .pl{display:none} } /* icon only, the bar stays on one line */
   .lrow{width:100%;text-align:left;font:inherit;cursor:pointer;--c:var(--home)}
-  .runc{--c:var(--home);border-color:color-mix(in srgb,var(--home) 55%,transparent)}
-    .runc [data-run]{cursor:pointer;display:block}
+  .runc [data-run]{cursor:pointer;display:block}
   .lsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .lsplit button{border-radius:14px;padding:11px 8px;font-weight:650;min-height:44px}
   .tagq{color:var(--family)}
@@ -94,31 +93,58 @@
   #overdueSec summary::-webkit-details-marker{display:none}
   #overdueSec summary:after{content:"›";transition:transform .15s} #overdueSec[open] summary:after{transform:rotate(90deg)}
 
-  /* rows: neutral card, the calendar color is only the thin bar on the left */
+  /* rows: neutral card; the calendar color is only the circle */
   /* Dec 22 (Roman): nothing to tap or read near / behind the Duo clock, and the right side stays full width.
      So on every screen: circle on the left (tick or stop), times and totals next to the text, nothing on the right edge of a row. */
-  .row{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--card);border-left:3px solid var(--c);border-radius:12px;padding:7px 12px;margin-bottom:6px;min-height:50px;color:inherit;text-decoration:none}
+  .row{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:7px 12px;margin-bottom:6px;min-height:50px;color:inherit;text-decoration:none}
   .row .s{flex:1;min-width:0}
   .row .n{font-weight:600;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .row .src{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
   .row.past{opacity:.6}
-  .row.cur{border-color:color-mix(in srgb,var(--now) 65%,transparent);border-left-color:var(--c)}
-  .row.cur .src b{color:var(--now)}
   .done{position:relative;border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);padding:7px 13px;font-size:13px;flex:none}
   .chk{position:relative;width:30px;height:30px;border-radius:50%;padding:0;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);color:transparent;
     display:grid;place-items:center;font-size:15px;font-weight:700;background:transparent}
   .chk:after,.done:after{content:"";position:absolute;inset:-8px} /* finger-size target */
   .stopc{--c:var(--now);color:var(--now);font-size:11px}
   .stopc:before{content:"";width:10px;height:10px;border-radius:2.5px;background:var(--now)}
-  .backb{margin-top:7px;--c:var(--home)}
+  #nowbar .backb{margin-top:9px;border-color:#3b4564;color:var(--text)}
   .chk.on{border-color:var(--home);color:var(--home);background:color-mix(in srgb,var(--home) 15%,transparent)}
   .checked{opacity:.5}
   .checked .n{text-decoration:line-through;text-decoration-color:var(--mute)}
   .miss{font-size:11px;color:var(--warn);opacity:.85}
 
-  .gap{color:var(--dim);font-size:13px;padding:1px 0 7px 57px}
-  .nowl{display:flex;align-items:center;gap:8px;color:var(--now);font-size:13px;font-weight:600;margin:2px 0 8px}
-  .nowl:after{content:"";flex:1;border-top:1.5px solid var(--now);opacity:.6}
+  /* Dec 23 (Roman: cramped, "doing now" and "planned" looked the same, both with a green bar).
+     Doing now = the only raised card, with a live timer. The day = a timeline without cards: time | circle on a line | name.
+     Colors: circle = calendar, red = now. Nothing else is colored. */
+  .lab{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;letter-spacing:.02em;color:var(--mute)}
+  .live{width:7px;height:7px;border-radius:50%;background:var(--now);animation:live 2s ease-in-out infinite}
+  @keyframes live{50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){.live{animation:none}}
+  #nowbar .runc{background:#1d2232;border-color:#303850;border-radius:18px;padding:12px 14px;gap:14px;margin:2px 0 14px;align-items:flex-start}
+  #nowbar .stopc{width:44px;height:44px;margin-top:4px} #nowbar .stopc:before{width:14px;height:14px;border-radius:3.5px}
+  #nowbar .n{font-size:18px;font-weight:700;line-height:1.25;margin:1px 0}
+  #nowbar .src b{color:var(--text);font-size:15px;font-weight:650}
+  #list>.lab{margin:0 0 10px}
+  .t{display:grid;grid-template-columns:62px 30px minmax(0,1fr);column-gap:12px;width:100%;color:inherit;text-decoration:none;text-align:left;border:0;border-radius:0;padding:0;position:relative}
+  .t .tm{font-size:13px;color:var(--mute);text-align:right;padding-top:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .t .rail{position:relative;display:flex;flex-direction:column;align-items:center}
+  .t .ln{flex:1;width:2px;min-height:12px;margin:5px 0;border-radius:2px;background:var(--line);position:relative}
+  .t.past .ln{background:#39415a}
+  .t.cur .ln{background:linear-gradient(var(--now) var(--p),var(--line) var(--p))}
+  .t.cur .ln:after{content:"";position:absolute;left:-4px;top:calc(var(--p) - 5px);width:10px;height:10px;border-radius:50%;background:var(--now);box-shadow:0 0 0 3px var(--bg)}
+  .t .s{min-width:0;padding:3px 0 16px;min-height:calc(56px + var(--x,0px))}
+  .t .n{font-weight:600;font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .t .src{font-size:13px;color:var(--mute);margin-top:1px;font-variant-numeric:tabular-nums} .t .src b{color:var(--now);font-weight:600}
+  .t.past .n,.t.checked .n{font-weight:500;color:var(--mute)} .t.past .src{color:#6d7690}
+  .t.checked{opacity:1} .t.checked .rail .chk{opacity:.6}
+  .t.past .s{min-height:calc(48px + var(--x,0px)*.4);padding-bottom:10px} .t.past .ln{min-height:6px}
+  .t.cur .tm{color:var(--text)}
+  .t .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);margin-top:10px;flex:none}
+  .t.gapr .ln{background:repeating-linear-gradient(#39415a 0 3px,transparent 3px 8px);margin:0 0 5px;min-height:20px} .t.gapr .s{min-height:0;padding:0 0 12px;font-size:13px;color:#6d7690}
+  .t.nowr .tm{color:var(--now);font-weight:650;padding:0} .t.nowr{align-items:center;margin-bottom:12px}
+  .t.nowr .rail:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--now)}
+  .t.nowr .s{min-height:0;padding:0;border-top:1.5px solid color-mix(in srgb,var(--now) 45%,transparent)}
+  #list .t:last-of-type .ln{background:none} #list .t.cur:last-of-type .ln{background:linear-gradient(var(--now) var(--p),var(--line) var(--p))}
 
   /* add sheet */
   .sheetBg{position:fixed;inset:0;background:#0009;z-index:7;display:none}
@@ -172,7 +198,7 @@
   /* iPhone Duo (real pages: closed 466x678, open 951x669 / 669x951): the clock covers the last ~76 px on the right, 167 px down (upright: 117 x 69).
      Cards keep the full width; only their text stops before the clock. */
   @media (max-width:599px) and (max-height:760px), (min-width:760px) and (max-width:1000px) and (min-height:501px) and (max-height:760px){
-    #dayPane .row .s,.banner{padding-right:58px}
+    #dayPane .row .s,#dayPane .t .s,.banner{padding-right:58px}
   }
   @media (max-width:599px) and (max-height:760px){
     #weekPane .row .s,.wd{padding-right:70px}
@@ -224,7 +250,7 @@
         <span style="--c:var(--rem)"><i></i>Reminder</span>
         <button type="button" class="ib" id="hintBtn" aria-label="Help">i</button>
       </div>
-      <p class="muted" id="hint" hidden>Tap a plan item to change or delete it in Calendar. Pull down to refresh. Swipe right to go back.</p>
+      <p class="muted" id="hint" hidden>The circle color is the calendar, red is now. Tap a plan item to change or delete it in Calendar. Pull down to refresh. Swipe right to go back.</p>
     </div>
   </div>
 </main>
@@ -246,7 +272,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-22.4";
+const VERSION = "2026-12-23.1";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -500,25 +526,30 @@ async function render(){
 
 function isDone(it){ return marks.has(markKey(it)); }
 function missTag(it){ return !isDone(it) && !it.uid && (it.allDay ? startOfDay(it.s) < startOfDay(new Date()) : (it.e||it.s) < new Date()) ? ' <span class="miss">· not done</span>' : ""; }
-function listRow(it){
-  const now = new Date(), cur = !it.allDay && it.e && it.s<=now && now<it.e;
-  const st = isDone(it) || it.fromMark ? "checked" : cur ? "cur" : (!it.allDay && (it.e||it.s) < now ? "past" : "");
-  const t = [it.allDay ? "All day" : it.e ? tRange(it.s,it.e) : fmtT(it.s), !it.allDay && it.e && it.e-it.s>=300000 ? dur(it.e-it.s) : "", it.src==="Plan" ? "" : esc(it.src)].filter(Boolean).join(" · ") + (cur && !isDone(it) ? " · <b>now</b>" : "");
-  const rem = it.uid || it.fromMark, name = `${rem && !it.title.startsWith("🔁")?"⏰ ":""}${esc(it.title)}`;
-  const body = `<span class="s"><div class="n">${name}</div><div class="src">${t}${rem?"":missTag(it)}${it.clash?` <span class="miss">· same time as ${esc(it.clash)}</span>`:""}</div></span>`;
-  return rem ? `<div class="row ${st}" style="--c:${it.c}">${it.uid ? doneBtn(it.uid,it.dueRaw,it) : chk(it)}${body}</div>`
-    : `<a class="row ${st}" style="--c:${it.c}" href="${calshow(it.s)}">${chk(it)}${body}</a>`;
+const SPACE = it => it.e && !it.allDay ? `--x:${Math.min(28, Math.max(0, Math.round((it.e-it.s)/60000-30)/4))}px` : ""; // longer things take a little more room
+function tRow({cls="", c="", time="", mark="", line=true, body="", style="", tag="div", attr=""}){
+  return `<${tag} class="t ${cls}" style="${c?`--c:${c};`:""}${style}" ${attr}><span class="tm">${time}</span><span class="rail">${mark}${line?'<i class="ln"></i>':""}</span><span class="s">${body}</span></${tag}>`;
 }
+function listRow(it){
+  const now = new Date(), done = isDone(it) || it.fromMark, cur = !it.allDay && it.e && it.s<=now && now<it.e;
+  const st = `${done?"checked":""} ${cur ? "cur" : !it.allDay && (it.e||it.s) < now ? "past" : ""}`;
+  const rem = it.uid || it.fromMark, name = `${rem && !it.title.startsWith("🔁")?"⏰ ":""}${esc(it.title)}`;
+  const t = [cur && !done ? `<b>${dur(it.e-now)} left</b>` : "", !it.allDay && it.e && it.e-it.s>=300000 ? `until ${fmtT(it.e)}` : "", !cur && !it.allDay && it.e && it.e-it.s>=300000 ? dur(it.e-it.s) : "", it.src==="Plan" ? "" : esc(it.src)].filter(Boolean).join(" · ");
+  const body = `<div class="n">${name}</div><div class="src">${t}${rem?"":missTag(it)}${it.clash?` <span class="miss">· same time as ${esc(it.clash)}</span>`:""}</div>`;
+  const o = {cls:st, c:it.c, time:it.allDay ? "All day" : fmtT(it.s), body, style:SPACE(it) + (cur ? `;--p:${Math.round((now-it.s)/(it.e-it.s)*100)}%` : "")};
+  return rem ? tRow({...o, mark:it.uid ? doneBtn(it.uid,it.dueRaw,it) : chk(it)}) : tRow({...o, mark:chk(it), tag:"a", attr:`href="${calshow(it.s)}"`});
+}
+const listLabel = (word, d) => `<div class="lab">${word} ${sameDay(d,new Date()) ? "today" : fmtD(d)}</div>`;
 // Dec 22: a list instead of the hour grid (15 hours never fit a screen); free time and "now" are shown between the rows
 function agenda(d, di){
-  const now = new Date(), today = sameDay(d,now), line = `<div class="nowl">${fmtT(now)}</div>`;
-  if (!di.length) return (today ? line : "") + '<p class="muted">Nothing planned.</p>';
-  let html = "", end = null, last = null, shown = !today;
+  const now = new Date(), today = sameDay(d,now), line = tRow({cls:"nowr", time:fmtT(now), line:false});
+  let html = listLabel("Planned", d), end = null, last = null, shown = !today;
+  if (!di.length) return html + '<p class="muted">Nothing planned.</p>';
   di.forEach(it=>{
     if (!it.allDay){
       let from = end;
       if (!shown && it.s > now){ shown = true; if (!end || end <= now){ html += line; from = now; } }
-      if (from && it.s - from >= 30*60000) html += `<div class="gap">${dur(it.s-from)} free</div>`;
+      if (from && it.s - from >= 30*60000 && !(today && it.s <= now)) html += tRow({cls:"gapr", body:`${dur(it.s-from)} free`});
       if (it.e && last && last.e > it.s) it.clash = last.title; // the hour grid used to show this side by side
       if (it.e && (!last || it.e > last.e)) last = it;
       end = new Date(Math.max(end||0, it.e||it.s));
@@ -627,12 +658,13 @@ async function loadRun(){
   $("logFab").classList.toggle("run", !!RUN);
   // what's running now, on top of both views (Dec 21: Roman couldn't see his running task in Plan)
   $("nowbar").innerHTML = RUN ? `<div class="row runc"><button type="button" class="chk stopc" data-stop="${RUN.hold?"stop_all":"done"}" aria-label="${RUN.hold?"Stop all":"Stop"}" title="${RUN.hold?"Stop all":"Stop"}"></button>
-    <span class="s"><span data-run="1"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(new Date()-RUN.started)}</div></span>
+    <span class="s"><span data-run="1"><div class="lab"><i class="live"></i>Doing now</div><div class="n">${esc(RUN.task)}</div><div class="src"><b id="runT">${dur(new Date()-RUN.started)}</b> · since ${fmtT(RUN.started)}</div></span>
     ${RUN.hold?`<button type="button" class="done backb" data-stop="done">↩ Back to ${esc(RUN.hold)}</button>`:""}</span></div>` : "";
   $("nowbar").querySelectorAll("[data-stop]").forEach(b=> b.onclick = async ()=>{ b.disabled = true; b.style.opacity=.4;
     try{ await logCall("done", b.dataset.stop==="stop_all" ? "stop_all" : "switch"); }
     catch(e){ b.disabled=false; b.style.opacity=""; banner(esc(e.message),"err"); } });
 }
+setInterval(()=>{ if (RUN && $("runT")) $("runT").textContent = dur(new Date()-RUN.started); }, 10000); // the timer moves by itself
 async function loadDone(days, today0, me){
   let evs = [];
   try{
@@ -654,8 +686,9 @@ async function loadDone(days, today0, me){
     return weekRow(d, today0, t ? dur(t) : "", of(d).map(x=>x.title).concat(RUN && sameDay(d,today0) ? RUN.task : []), d>today0); }).join("");
   const di = of(day), t = total(day);
   heads(today0, week ? dur(week) : "", t ? dur(t) : "");
-  $("list").innerHTML = di.map(it=> `<button type="button" class="row lrow" data-log="${esc(it.uid)}" ${it.allDay?'style="--c:var(--mute)"':""}><span class="s"><div class="n">${esc(it.title)}</div><div class="src">${it.allDay ? "All day" : `${tRange(it.s,it.e)} · ${dur(it.e-it.s)}`}${/quick|interrupted|continued/.test(it.tag)?` · <span class="${/quick/.test(it.tag)?"tagq":""}">${esc(it.tag)}</span>`:""}</div></span></button>`).join("")
-    || (RUN && sameDay(day,today0) ? "" : '<p class="muted">Nothing logged.</p>'); // the running task is the green row on top
+  $("list").innerHTML = listLabel("Logged", day) + (di.map(it=> tRow({tag:"button", attr:`type="button" data-log="${esc(it.uid)}"`, time:it.allDay ? "All day" : fmtT(it.s), mark:'<i class="dot"></i>', style:SPACE(it),
+    body:`<div class="n">${esc(it.title)}</div><div class="src">${it.allDay ? "" : `${dur(it.e-it.s)} · until ${fmtT(it.e)}`}${/quick|interrupted|continued/.test(it.tag)?` · <span class="${/quick/.test(it.tag)?"tagq":""}">${esc(it.tag)}</span>`:""}</div>`})).join("")
+    || '<p class="muted">Nothing logged yet.</p>');
 }
 function demoLogs(d0, today0){ // like Roman's screenshots of Dec 22
   const f=(d,h,m)=>{const x=new Date(d); x.setHours(h,m,0,0); return x;}, iso=x=>`${ymd(x)}T${hm(x)}:00-05:00`, y=addDays(today0,-1);
