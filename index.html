@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0c0e15">
@@ -16,13 +16,15 @@
     --hourH:64px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html{background:var(--bg)}
+  html{background:var(--bg);touch-action:pan-x pan-y;-webkit-text-size-adjust:100%} /* no zoom anywhere (Roman, Dec 23) */
   body{margin:0;min-height:100vh;color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;background:var(--bg);
     padding-bottom:calc(env(safe-area-inset-bottom) + 72px)}
   a{color:var(--plan)}
   button{font:inherit;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
   button:disabled{opacity:.5}
   input{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
+  input{font-size:16px} /* never smaller: iPhone zooms into any text box under 16 px */
+  input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:46px} /* iPhone's own style made them wider than the form */
   input:focus{border-color:var(--plan)}
 
   /* Layout redone Dec 22, 2026 (Roman: "not usable, I can hardly find today").
@@ -332,7 +334,8 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-23.3";
+const VERSION = "2026-12-23.4";
+for (const t of ["gesturestart","gesturechange"]) document.addEventListener(t, e=>e.preventDefault(), {passive:false}); // no pinch zoom
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
