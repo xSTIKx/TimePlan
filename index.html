@@ -46,7 +46,7 @@
   #pauseBtn{color:var(--mute);padding:7px 10px}
   body.mdone #pauseBtn{display:none}
   #pauseBtn{white-space:nowrap} #pauseBtn:not(.on) .pl{display:none}
-  @media (max-width:440px){ #pauseBtn .pl{display:none} } /* icon only, the bar stays on one line */
+  @media (max-width:480px){ #pauseBtn .pl{display:none} } /* icon only, the bar stays on one line */
   .lrow{width:100%;text-align:left;font:inherit;cursor:pointer;--c:var(--home)}
   .runc [data-run]{cursor:pointer;display:block}
   .lsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -146,6 +146,47 @@
   .t.nowr .s{min-height:0;padding:0;border-top:1.5px solid color-mix(in srgb,var(--now) 45%,transparent)}
   #list .t:last-of-type .ln{background:none} #list .t.cur:last-of-type .ln{background:linear-gradient(var(--now) var(--p),var(--line) var(--p))}
 
+  /* ▶ Start on the item that is planned now */
+  .startb{position:relative;margin-top:8px;padding:6px 14px 6px 11px;font-size:13px;font-weight:600;border-color:#3b4564;color:var(--text)} .startb:after{content:"";position:absolute;inset:-7px}
+  /* day strip (7 AM–11 PM): in every Week row, and Plan / Real on top of a Done day */
+  .st{position:relative;display:block;height:3px;border-radius:2px;background:#1f2536;overflow:hidden}
+  .st i{position:absolute;top:0;bottom:0;min-width:2px;border-radius:2px;background:#66718f} .st u{position:absolute;top:0;bottom:0;width:2px;background:var(--now)}
+  .wd{position:relative;padding-bottom:9px} .wd .st{position:absolute;left:12px;right:12px;bottom:3px} /* on the bottom edge: the 7 rows keep their height */ .wd.off .st{visibility:hidden}
+  .pvr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px 12px;align-items:center;margin:0 0 20px;font-size:13px;color:var(--mute)}
+  .pvr>b{font-weight:500;text-align:right} .pvr .st{height:9px;border-radius:4px} .pvr .st i{border-radius:3px} .pvr .st.pl i{background:none;border:1.5px solid #66718f} .pvr .st.re i{background:#aeb7d0}
+  .hrs{position:relative;height:14px;font-size:11px;color:#6d7690;grid-column:2;margin-top:-3px} .hrs span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  .miss2{margin:2px 0 0;font-size:13px;color:var(--mute);line-height:1.5}
+  /* ⏱ usual tasks */
+  .usual{display:flex;flex-wrap:wrap;gap:8px} .usual button{min-height:44px;padding:8px 15px;font-size:15px} .usual .on{border-color:var(--home)}
+
+  /* statistics: its own window, same header and bar as the plan */
+  body:not(.stats)>#stats,body.stats>header,body.stats>main,body.stats>#bar,body.stats>.gt-link{display:none!important}
+  #stats header .navb svg,#statsBtn svg{width:20px;height:20px;display:block}
+  #statsBtn{width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:0} .seg button{border:0;color:var(--mute);padding:7px 13px} .seg .on{background:#1d2232;color:var(--text);box-shadow:0 0 0 1px #303850 inset}
+  .sbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:7px 14px max(7px,calc(env(safe-area-inset-bottom) - 4px))}
+  .sbar button{min-height:44px;min-width:44px}
+  #sbody{padding:4px 14px 20px}
+  .sum{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:4px 0 16px} .sum b{font-size:24px;font-weight:800;letter-spacing:-.02em} .sum span{color:var(--mute);font-size:13px}
+  .sum button{font-size:13px;color:var(--mute);padding:4px 11px;position:relative} .sum button:after{content:"";position:absolute;inset:-8px}
+  .sec{margin:0 0 22px} .sec>.lab{margin-bottom:8px}
+  .sr{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 12px;width:100%;min-height:44px;padding:6px 0;text-align:left;align-items:baseline;border:0;border-radius:0;color:inherit;list-style:none}
+  .sr::-webkit-details-marker{display:none} details>.sr,button.sr{cursor:pointer}
+  .sr .pc{font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .sr .n{font-weight:600;font-size:15px;overflow-wrap:anywhere} .sr .tm{font-weight:400;font-size:13px;color:var(--mute);margin-left:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sr .tx{display:block}
+  .sr .br{display:block;height:4px;border-radius:2px;background:#1f2536;margin-top:6px;overflow:hidden} .sr .br i{display:block;height:100%;min-width:2px;border-radius:2px;background:#8f9abb}
+  .sr.now .n{color:var(--now)}
+  .sdet{padding:0 0 10px 58px;font-size:13px;color:var(--mute);line-height:1.6}
+  .more>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding-left:58px;color:var(--mute);font-size:14px} .more>summary::-webkit-details-marker{display:none}
+  .adv{background:#1d2232;border:1px solid #303850;border-radius:18px;padding:14px 16px}
+  .adv ol{margin:0;padding:0;list-style:none;display:grid;gap:14px} .adv b{display:block;font-size:16px;font-weight:650;line-height:1.3} .adv span{display:block;font-size:14px;color:#a3acc6;margin-top:3px}
+  .adv p{margin:12px 0 0;font-size:12px;color:var(--mute)}
+  .cmp{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;padding:7px 0} .cmp .n{font-weight:600} .cmp .tm{color:var(--mute);font-size:14px} .cmp .tm b{color:var(--text);font-weight:650}
+  .cmpn{margin:4px 0 0;font-size:12px;color:var(--mute)} .aib{margin-top:10px;min-height:44px;padding:0 16px;font-size:14px}
+  .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px} .mgrid button{min-height:46px;border-radius:14px;padding:0} .mgrid .on{border-color:var(--plan);color:var(--plan)}
+  .yrow{display:flex;align-items:center;gap:14px;margin-bottom:12px} .yrow b{font-size:20px}
+
   /* add sheet */
   .sheetBg{position:fixed;inset:0;background:#0009;z-index:7;display:none}
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;
@@ -198,7 +239,7 @@
   /* iPhone Duo (real pages: closed 466x678, open 951x669 / 669x951): the clock covers the last ~76 px on the right, 167 px down (upright: 117 x 69).
      Cards keep the full width; only their text stops before the clock. */
   @media (max-width:599px) and (max-height:760px), (min-width:760px) and (max-width:1000px) and (min-height:501px) and (max-height:760px){
-    #dayPane .row .s,#dayPane .t .s,.banner{padding-right:58px}
+    #dayPane .row .s,#dayPane .t .s,.banner,#sbody .sum,#sbody .sr .tx,#sbody .sdet,#sbody .adv li,#sbody .adv p,#sbody .cmp,#sbody .cmpn{padding-right:58px} .pvr .hrs span:last-child{display:none} /* bars and cards go to the right edge, only text stops before the clock */
   }
   @media (max-width:599px) and (max-height:760px){
     #weekPane .row .s,.wd{padding-right:70px}
@@ -206,6 +247,13 @@
     #today{padding:0 8px;font-size:14px}
   }
   @media (min-width:600px) and (max-width:700px){ header{padding-right:132px} }
+  @media (max-width:420px){ #bar,.sbar{gap:6px} #bar button:not(.rnd):not(#statsBtn),.sbar button{padding-left:11px;padding-right:11px} #bar .rnd{width:44px} #bar .sp{margin-left:-6px} #pauseBtn{padding:7px 4px!important} }
+  @media (max-width:420px){ .titleRow{gap:6px} .tbox{width:min(186px,calc(100% - 175px))} .sub{font-size:12px} #today{padding:0 8px;font-size:14px} }
+  #stats .tbox{width:min(212px,calc(100% - 156px))}
+  @media (min-width:600px){ #sbody{padding:8px 18px 20px} #sbody.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start} #sbody .sum,#sbody .banner{grid-column:1/-1} }
+  @media (min-width:760px){ #sbody{max-width:1100px;margin:0 auto} .sbar{left:auto;bottom:auto;top:11px;right:var(--side);padding:0;border:0} }
+  @media (min-width:760px) and (max-width:1000px){ .sbar{right:124px} }
+  @media (min-width:1136px){ #sbody{padding-left:0;padding-right:0} }
 </style>
 </head>
 <body>
@@ -223,6 +271,7 @@
 <nav id="bar">
   <button id="modeBtn">Done</button>
   <button id="spanBtn">Week</button>
+  <button id="statsBtn" aria-label="Statistics" title="Statistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5h14M5 12h9M5 19h5"/></svg></button>
   <button id="pauseBtn" hidden></button>
   <span class="sp"></span>
   <button class="rnd" id="logFab" aria-label="Log what I'm doing" title="Log what I'm doing">⏱</button>
@@ -255,6 +304,17 @@
   </div>
 </main>
 
+<section id="stats" aria-label="Statistics">
+  <header><div class="titleRow">
+    <button id="sPrev" class="navb" aria-label="Previous">‹</button>
+    <div class="tbox"><h1 id="sTitle">This week</h1><div class="sub" id="sSub"></div></div>
+    <button id="sNext" class="navb" aria-label="Next">›</button>
+    <button id="sPick" class="navb" aria-label="Choose month or year" title="Choose month or year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg></button>
+  </div></header>
+  <div id="sbody"></div>
+  <nav class="sbar"><button id="sBack">‹ Plan</button><div class="seg" id="sSeg"><button data-p="day">Day</button><button data-p="week">Week</button><button data-p="month">Month</button><button data-p="year">Year</button></div></nav>
+</section>
+
 <div class="sheet" id="lsheet"><div class="grab"></div><div id="lbody"></div></div>
 <div class="sheetBg" id="sheetBg"></div>
 <div class="sheet" id="sheet">
@@ -272,7 +332,7 @@
 
 <script>
 "use strict";
-const VERSION = "2026-12-23.1";
+const VERSION = "2026-12-23.3";
 const DEMO = /[?&]demo=1/.test(location.search);
 // self-update: GitHub Pages caches ~10 min and Home Screen apps keep old copies
 (async function(){
@@ -432,6 +492,7 @@ async function fetchAll(start, end){
 async function loadDay(){
   if (!DEMO && key() && Date.now()-GOT > 3000){ if (SNAP) await render(); await pull(); }
   await render();
+  if (STATS && !$("sbody").querySelector("details[open]")) renderStats(true); // fresh numbers, but never close a row you are reading
 }
 const TWO = matchMedia("(min-width:600px)");  // week + day side by side (Duo open, Mac)
 const weekMode = ()=> TWO.matches || span===7;
@@ -439,9 +500,14 @@ function weekStart(d){ return addDays(startOfDay(d), -((d.getDay()+6)%7)); } // 
 function fmtRange(a,b){ const f = d=>d.toLocaleDateString([], {month:"short", day:"numeric"}); return `${f(a)} – ${a.getMonth()===b.getMonth() ? b.getDate() : f(b)}`; }
 function tRange(s,e){ const a=fmtT(s), b=fmtT(e), m=/\s*[ap]\.?m\.?$/i, x=a.match(m), y=b.match(m); return (x && y && x[0]===y[0] ? a.replace(m,"") : a) + "–" + b; } // 10:07–10:20 AM
 let RSEQ = 0, WASWEEK = null;
-function weekRow(d, today0, value, titles, off){
+const H0 = 7, H1 = 23; // the strip shows 7 AM–11 PM
+function strip(d, segs, cls=""){
+  const a = +new Date(d.getFullYear(),d.getMonth(),d.getDate(),H0), b = +new Date(d.getFullYear(),d.getMonth(),d.getDate(),H1), pc = t => Math.max(0, Math.min(100, (t-a)/(b-a)*100)), now = Date.now();
+  return `<span class="st ${cls}" aria-hidden="true">${segs.filter(x=>!x.allDay && x.e && x.e>a && x.s<b).map(x=>`<i style="left:${pc(x.s).toFixed(1)}%;width:${(pc(x.e)-pc(x.s)).toFixed(1)}%"></i>`).join("")}${now>a && now<b ? `<u style="left:${pc(now).toFixed(1)}%"></u>` : ""}</span>`;
+}
+function weekRow(d, today0, value, titles, off, segs=[]){
   const now = sameDay(d,today0), txt = [...new Set(titles.map(t=>t.replace(/\s+/g," ").trim()))].join(", ");
-  return `<button type="button" class="wd ${now?"now":""} ${sameDay(d,day)?"sel":""} ${off?"off":""}" data-day="${ymd(d)}" ${off?"disabled":""}><span><b>${d.toLocaleDateString([], {weekday:"short"})} ${d.getDate()}</b>${now?" <em>Today</em>":""}</span><span class="v">${esc(value)}</span><span class="ws">${esc(txt) || (off?"":"–")}</span></button>`;
+  return `<button type="button" class="wd ${now?"now":""} ${sameDay(d,day)?"sel":""} ${off?"off":""}" data-day="${ymd(d)}" ${off?"disabled":""}><span><b>${d.toLocaleDateString([], {weekday:"short"})} ${d.getDate()}</b>${now?" <em>Today</em>":""}</span><span class="v">${esc(value)}</span><span class="ws">${esc(txt) || (off?"":"–")}</span>${strip(d, segs)}</button>`;
 }
 function heads(today0, extraWeek, extraDay){ // title says where you are: which week or day, Plan or Done
   const mode = MODE==="done" ? "Done" : "Plan", ws = weekStart(day), n = Math.round((ws - weekStart(today0))/6048e5), isToday = sameDay(day,today0);
@@ -518,7 +584,7 @@ async function render(){
 
   const of = d => items.filter(it=>sameDay(it.s,d)).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0) || a.s-b.s);
   const count = di => { const n = di.filter(isDone).length; return !di.length ? "" : n ? `${n} of ${di.length} done` : `${di.length} planned`; };
-  $("week").innerHTML = days.map(d=>{ const di = of(d); return weekRow(d, today0, count(di), di.map(x=>x.title)); }).join("");
+  $("week").innerHTML = days.map(d=>{ const di = of(d); return weekRow(d, today0, count(di), di.map(x=>x.title), false, di); }).join("");
   const di = of(day);
   heads(today0, "", count(di));
   $("list").innerHTML = agenda(day, di);
@@ -526,6 +592,23 @@ async function render(){
 
 function isDone(it){ return marks.has(markKey(it)); }
 function missTag(it){ return !isDone(it) && !it.uid && (it.allDay ? startOfDay(it.s) < startOfDay(new Date()) : (it.e||it.s) < new Date()) ? ' <span class="miss">· not done</span>' : ""; }
+// ---------- same task under slightly different names: "Job" = "Job search"
+const norm = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
+const tkey = t => { const n = norm(t); return /(^| )job( |$)/.test(n) ? "job" : /(^| )(renos?|renovat[a-z]*)( |$)/.test(n) ? "renovation" : n; }; // "Reno walls", "Renovation wardrobe" = Renovation (Roman, Dec 23); "Lamps" is not
+const LOOK = /(^| )(looking for|look for|find|finding|searching for)( |$)/;
+function sameTask(a, b){
+  if (tkey(a)===tkey(b)) return true;
+  const x = norm(a), y = norm(b); if (!x || !y || LOOK.test(x) || LOOK.test(y)) return false; // "Gym looking for" is not "Gym"
+  const [p,q] = [x.split(" "), y.split(" ")].sort((m,n)=>m.length-n.length); return p.every(w=>q.includes(w));
+}
+document.addEventListener("click", async ev=>{ // ▶ Start = the same as typing the name in ⏱
+  const b = ev.target.closest("button[data-start]"); if (!b) return;
+  ev.preventDefault(); ev.stopPropagation(); if (SENDING) return;
+  SENDING = true; b.disabled = true; b.textContent = "Starting…";
+  try{ await logCall(b.dataset.start, "switch"); }
+  catch(e){ b.disabled = false; b.textContent = "▶ Start"; banner(esc(e.message),"err"); window.scrollTo(0,0); }
+  finally{ SENDING = false; }
+}, true);
 const SPACE = it => it.e && !it.allDay ? `--x:${Math.min(28, Math.max(0, Math.round((it.e-it.s)/60000-30)/4))}px` : ""; // longer things take a little more room
 function tRow({cls="", c="", time="", mark="", line=true, body="", style="", tag="div", attr=""}){
   return `<${tag} class="t ${cls}" style="${c?`--c:${c};`:""}${style}" ${attr}><span class="tm">${time}</span><span class="rail">${mark}${line?'<i class="ln"></i>':""}</span><span class="s">${body}</span></${tag}>`;
@@ -535,7 +618,7 @@ function listRow(it){
   const st = `${done?"checked":""} ${cur ? "cur" : !it.allDay && (it.e||it.s) < now ? "past" : ""}`;
   const rem = it.uid || it.fromMark, name = `${rem && !it.title.startsWith("🔁")?"⏰ ":""}${esc(it.title)}`;
   const t = [cur && !done ? `<b>${dur(it.e-now)} left</b>` : "", !it.allDay && it.e && it.e-it.s>=300000 ? `until ${fmtT(it.e)}` : "", !cur && !it.allDay && it.e && it.e-it.s>=300000 ? dur(it.e-it.s) : "", it.src==="Plan" ? "" : esc(it.src)].filter(Boolean).join(" · ");
-  const body = `<div class="n">${name}</div><div class="src">${t}${rem?"":missTag(it)}${it.clash?` <span class="miss">· same time as ${esc(it.clash)}</span>`:""}</div>`;
+  const body = `<div class="n">${name}</div><div class="src">${t}${rem?"":missTag(it)}${it.clash?` <span class="miss">· same time as ${esc(it.clash)}</span>`:""}</div>${cur && !done && !rem && !(RUN && sameTask(RUN.task,it.title)) ? `<button type="button" class="startb" data-start="${esc(it.title)}">▶ Start</button>` : ""}`;
   const o = {cls:st, c:it.c, time:it.allDay ? "All day" : fmtT(it.s), body, style:SPACE(it) + (cur ? `;--p:${Math.round((now-it.s)/(it.e-it.s)*100)}%` : "")};
   return rem ? tRow({...o, mark:it.uid ? doneBtn(it.uid,it.dueRaw,it) : chk(it)}) : tRow({...o, mark:chk(it), tag:"a", attr:`href="${calshow(it.s)}"`});
 }
@@ -642,7 +725,7 @@ async function choose(line){
 }
 
 // ---------- Done view + Log (Dec 21): what Roman logged (calendar.romans_day, Local Calendar in HA). Every entry can be edited or deleted.
-const LOGCAL = "calendar.romans_day";
+const LOGCAL = "calendar.romans_day", AISUM = /week summary$/i; // all-day "🧠 Week summary": written by the Home Assistant automation on Sunday, shown in Statistics
 function setMode(m){ MODE=m; if (m==="plan" && day < startOfDay(new Date())) day = startOfDay(new Date()); localStorage.setItem("tp_mode",m); loadDay(); }
 $("modeBtn").onclick = ()=> setMode(MODE==="done" ? "plan" : "done");
 function dur(ms){ const m = Math.max(0, Math.round(ms/60000)); return m>=60 ? `${Math.floor(m/60)} h${m%60 ? ` ${m%60} min` : ""}` : `${m} min`; }
@@ -672,7 +755,9 @@ async function loadDone(days, today0, me){
   }catch(e){ banner(`Couldn't read Roman's day: ${esc(e.message)}`,"err"); }
   if (me!==RSEQ) return;
   LOGS = new Map();
-  const items = evs.map(e=>{
+  const {events:planned} = await fetchAll(days[0], addDays(days[6],1)); // plan next to what really happened
+  if (me!==RSEQ) return;
+  const items = evs.filter(e=>!(e.start.date && AISUM.test(e.summary||""))).map(e=>{
     const allDay = !!e.start.date;
     const it = {uid:e.uid, title:(e.summary||"").trim(), allDay, tag:(e.description||"").trim(),
       s: allDay ? new Date(e.start.date+"T00:00:00") : parseHaLocal(e.start.dateTime),
@@ -682,13 +767,19 @@ async function loadDone(days, today0, me){
   const now = new Date(); let week = 0;
   const of = d => items.filter(it=> it.allDay ? (startOfDay(it.s)<=d && d<it.e) : sameDay(it.s,d)).sort((a,b)=>(b.allDay-a.allDay)||(a.s-b.s));
   const total = d => of(d).filter(x=>!x.allDay).reduce((n,x)=>n+(x.e-x.s),0) + (RUN && sameDay(d,today0) ? now-RUN.started : 0);
+  const real = d => of(d).filter(x=>!x.allDay).concat(RUN && sameDay(d,today0) ? {s:RUN.started, e:now, title:RUN.task} : []);
   $("week").innerHTML = days.map(d=>{ const t = total(d); week += t;
-    return weekRow(d, today0, t ? dur(t) : "", of(d).map(x=>x.title).concat(RUN && sameDay(d,today0) ? RUN.task : []), d>today0); }).join("");
+    return weekRow(d, today0, t ? dur(t) : "", of(d).map(x=>x.title).concat(RUN && sameDay(d,today0) ? RUN.task : []), d>today0, real(d)); }).join("");
   const di = of(day), t = total(day);
   heads(today0, week ? dur(week) : "", t ? dur(t) : "");
-  $("list").innerHTML = listLabel("Logged", day) + (di.map(it=> tRow({tag:"button", attr:`type="button" data-log="${esc(it.uid)}"`, time:it.allDay ? "All day" : fmtT(it.s), mark:'<i class="dot"></i>', style:SPACE(it),
-    body:`<div class="n">${esc(it.title)}</div><div class="src">${it.allDay ? "" : `${dur(it.e-it.s)} · until ${fmtT(it.e)}`}${/quick|interrupted|continued/.test(it.tag)?` · <span class="${/quick/.test(it.tag)?"tagq":""}">${esc(it.tag)}</span>`:""}</div>`})).join("")
-    || '<p class="muted">Nothing logged yet.</p>');
+  const pl = planned.filter(p=>!p.allDay && p.e && sameDay(p.s,day) && p.src==="Plan" && p.e-p.s>=900000), rl = real(day), told = new Set();
+  const off = di.some(x=>x.allDay && /plan skipped/i.test(x.title)); // sick or day off: nothing was missed
+  const planOf = it => { const p = !it.allDay && pl.find(p=>!told.has(p) && sameTask(p.title,it.title)); if (!p) return ""; told.add(p); return `<br>planned ${tRange(p.s,p.e).replace(/:00/g,"")} · ${dur(p.e-p.s)}`; };
+  const missed = off ? [] : pl.filter(p=>p.e<now && !isDone(p) && !rl.some(x=>sameTask(x.title,p.title)));
+  const hrs = [8,12,16,20].map(h=>`<span style="left:${(h-H0)/(H1-H0)*100}%">${h%12||12} ${h<12?"AM":"PM"}</span>`).join("");
+  $("list").innerHTML = (pl.length || rl.length ? `<div class="pvr"><b>Plan</b>${strip(day,pl,"pl")}<b>Real</b>${strip(day,rl,"re")}<div class="hrs">${hrs}</div></div>` : "") + listLabel("Logged", day) + (di.map(it=> tRow({tag:"button", attr:`type="button" data-log="${esc(it.uid)}"`, time:it.allDay ? "All day" : fmtT(it.s), mark:'<i class="dot"></i>', style:SPACE(it),
+    body:`<div class="n">${esc(it.title)}</div><div class="src">${it.allDay ? "" : `${dur(it.e-it.s)} · until ${fmtT(it.e)}`}${/quick|interrupted|continued/.test(it.tag)?` · <span class="${/quick/.test(it.tag)?"tagq":""}">${esc(it.tag)}</span>`:""}${planOf(it)}</div>`})).join("")
+    || '<p class="muted">Nothing logged yet.</p>') + (missed.length ? `<p class="miss2">Planned, not logged: ${missed.map(p=>`${esc(p.title)} (${dur(p.e-p.s)})`).join(", ")}</p>` : "");
 }
 function demoLogs(d0, today0){ // like Roman's screenshots of Dec 22
   const f=(d,h,m)=>{const x=new Date(d); x.setHours(h,m,0,0); return x;}, iso=x=>`${ymd(x)}T${hm(x)}:00-05:00`, y=addDays(today0,-1);
@@ -699,6 +790,15 @@ function demoLogs(d0, today0){ // like Roman's screenshots of Dec 22
 }
 
 function openL(html){ $("lbody").innerHTML = html; $("lsheet").classList.add("open"); $("sheetBg").style.display="block"; }
+function usual(){ // the 5 most used names of the last 5 weeks; only names used twice or more, then what's in the plan
+  const m = new Map(), now = new Date(), add = (t,at,n)=>{ t = String(t||"").trim(); const k = tkey(t)==="renovation" ? norm(t) : tkey(t); if (!k) return; const x = m.get(k) || {n:0, at:0, t}; x.n += n; if (at>x.at){ x.at = at; x.t = t; } m.set(k,x); };
+  const logs = DEMO ? demoLogs(weekStart(now), startOfDay(now)) : ((SNAP && SNAP.cal[LOGCAL]) || []);
+  logs.filter(e=>e.start.dateTime).forEach(e=>add(e.summary, +parseHaLocal(e.start.dateTime), 1));
+  const top = [...m.values()].filter(x=>x.n>1).sort((a,b)=>b.n-a.n || b.at-a.at).map(x=>x.t), ws = weekStart(now);
+  const plan = DEMO ? [] : ((SNAP && SNAP.cal["calendar.time_management"]) || []).filter(e=>{ if (!e.start.dateTime) return false; const s = parseHaLocal(e.start.dateTime); return s>=ws && s<addDays(ws,7) && parseHaLocal(e.end.dateTime)-s>=900000; }).map(e=>e.summary.trim());
+  plan.forEach(t=>{ if (!top.some(x=>sameTask(x,t))) top.push(t); });
+  return top.filter(t=>!(RUN && (tkey(t)==="renovation" ? norm(t)===norm(RUN.task) : sameTask(RUN.task,t)))).slice(0,5);
+}
 // ⏱ Log: same as the Log shortcut (script.time_log): starting a new task saves the running one
 $("logFab").onclick = ()=>{
   const now = new Date();
@@ -706,13 +806,17 @@ $("logFab").onclick = ()=>{
     ${RUN ? `<div class="row runc" style="margin:0"><span class="s"><div class="n">${esc(RUN.task)}</div><div class="src">since ${fmtT(RUN.started)} · ${dur(now-RUN.started)}</div></span>
       <button type="button" class="done" style="--c:var(--now)" id="logStop">${RUN.hold?"Back to "+esc(RUN.hold.slice(0,20)):"Stop"}</button></div>` : ""}
     <input id="logWhat" placeholder="${RUN?"What now?":"What are you doing now?"}" required>
+    ${(u=>u.length ? `<div class="usual">${u.map(t=>`<button type="button" data-u="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : "")(usual())}
     ${RUN && !RUN.hold ? `<div class="lsplit"><button type="submit" class="primary" style="--plan:var(--home)" data-m="switch">⇄ Switch<div class="src" style="font-weight:400;font-size:11px">${esc(RUN.task)} is finished</div></button>
       <button type="button" class="primary" style="--plan:var(--family)" id="logQuick">⏸ Quick task<div class="src" style="font-weight:400;font-size:11px">${esc(RUN.task)} goes on hold</div></button></div>`
     : `<button class="primary" type="submit" style="--plan:var(--home)">▶ Start</button>`}
     ${RUN ? `<button type="button" class="linkb" id="logEditRun">Change name or start time</button>` : ""}
     <button type="button" class="linkb" id="logPast">+ Add something I already did</button>
   </form><div id="logOut"></div>`);
-  setTimeout(()=>$("logWhat").focus(),220);
+  if (!document.querySelector(".usual")) setTimeout(()=>$("logWhat").focus(),220); // with buttons on screen the keyboard stays away until you tap the field
+  // nothing running: one tap starts it. Something running: the tap fills in the name, then Switch or Quick task
+  document.querySelectorAll(".usual button").forEach(b=> b.onclick = ()=>{ $("logWhat").value = b.dataset.u; if (!RUN || RUN.hold) return logSend(b.dataset.u, "switch");
+    document.querySelectorAll(".usual button").forEach(x=>x.classList.toggle("on", x===b)); });
   $("logForm").onsubmit = ev=>{ ev.preventDefault(); logSend($("logWhat").value.trim(), "switch"); };
   if ($("logQuick")) $("logQuick").onclick = ()=>{ if ($("logForm").reportValidity()) logSend($("logWhat").value.trim(), "interrupt"); };
   if (RUN){ $("logStop").onclick = ()=> logSend("done", "switch"); $("logEditRun").onclick = editRun; }
@@ -826,6 +930,7 @@ $("pauseBtn").onclick = async ()=>{
     if (dx<70 || Math.abs(dy)>dx*0.5 || Date.now()-t0>700) return;
     if ($("sheet").classList.contains("open") || $("lsheet").classList.contains("open")) { closeSheet(); return; }
     if (document.querySelector(".banner .pchoice")) { $("banners").innerHTML=""; return; }
+    if (STATS) { closeStats(); return; }
     if (!TWO.matches && FROMWEEK){ FROMWEEK = false; span = 7; loadDay(); return; } // opened from the week: back to the week
     if (TWO.matches || span===1) go(-1); else go(-7);
   }, {passive:true});
@@ -851,6 +956,237 @@ setInterval(()=>{ if(!document.hidden && !document.activeElement?.matches("input
     if (d>15){ tip.style.display="block"; pulled = d>80; tip.textContent = pulled ? "↻ Release to refresh" : "↓ Pull to refresh"; } }, {passive:true});
   addEventListener("touchend", ()=>{ if(pulled){ tip.textContent="Refreshing…"; loadDay().finally(()=>{ tip.style.display="none"; }); } else tip.style.display="none"; y0=null; pulled=false; });
 })();
+
+// ---------- Statistics (Dec 23): where the logged time went, most to least, and advice made only from Roman's own log + plan
+let STATS = false, SP = "week", SD = startOfDay(new Date()), SSEQ = 0, WEEKEND = localStorage.getItem("tp_weekend")==="1";
+const FIRST = new Date(2026,11,13); // first day with a log
+const pct = (x,t) => { const p = t ? x/t*100 : 0; return p>0 && p<1 ? "<1%" : Math.round(p)+"%"; };
+const over = (x,a,b) => Math.max(0, Math.min(+x.e,+b) - Math.max(+x.s,+a));
+const sumBy = (list, f) => list.reduce((n,x)=>n+f(x),0);
+const hour = d => fmtT(d).replace(":00","");
+const dayN = d => d.toLocaleDateString([], {weekday:"short"});
+const monthN = (d,o={month:"long"}) => d.toLocaleDateString([], o);
+function period(){
+  const y = SD.getFullYear(), m = SD.getMonth();
+  if (SP==="day") return [SD, addDays(SD,1)];
+  if (SP==="week"){ const a = weekStart(SD); return [a, addDays(a, WEEKEND?7:5)]; } // Mon–Fri (Roman); Sat + Sun with one tap
+  return SP==="month" ? [new Date(y,m,1), new Date(y,m+1,1)] : [new Date(y,0,1), new Date(y+1,0,1)];
+}
+function shift(n){ const y = SD.getFullYear(), m = SD.getMonth(); return SP==="day" ? addDays(SD,n) : SP==="week" ? addDays(weekStart(SD),7*n) : SP==="month" ? new Date(y,m+n,1) : new Date(y+n,0,1); }
+async function statData(a, b){ // any length: read month by month, only months that can have a log
+  const today0 = startOfDay(new Date()), from = a<FIRST ? FIRST : a, to = b>addDays(today0,1) ? addDays(today0,1) : b;
+  if (from>=to) return {logs:[], plan:[], skip:[]};
+  const parts = [];
+  if (DEMO || (ymd(from)>=SNAP.from && ymd(to)<=SNAP.to)) parts.push([from,to]);
+  else for (let x=from; x<to;){ const n = new Date(x.getFullYear(),x.getMonth()+1,1), e = n<to ? n : to; parts.push([x,e]); x = e; }
+  const at = x => x.date ? new Date(x.date+"T00:00:00") : parseHaLocal(x.dateTime), logs = [], plan = [], skip = [];
+  const conv = e => ({title:(e.summary||"").trim(), s:at(e.start), e:at(e.end), allDay:!!e.start.date});
+  await Promise.all(parts.map(async ([x,y])=>{
+    const L = DEMO ? demoLogs(x, today0) : await calEvents(LOGCAL, x, y);
+    const P = DEMO ? demoData(weekStart(today0)).events.filter(e=>e.src==="Plan" && e.s>=x && e.s<y) : (await calEvents("calendar.time_management", x, y)).map(conv);
+    L.map(conv).forEach(e=>{ if (!e.allDay) logs.push(e); else if (/plan skipped/i.test(e.title)) skip.push(e); });
+    plan.push(...P.filter(e=>!e.allDay && e.e-e.s>=900000));
+  }));
+  const uniq = l => { const seen = new Set(); return l.filter(e=>{ const k = +e.s+"|"+(+e.e)+"|"+e.title; return seen.has(k) ? false : seen.add(k); }).sort((p,q)=>p.s-q.s); };
+  if (RUN && RUN.started>=from && RUN.started<to) logs.push({title:RUN.task, s:RUN.started, e:new Date(), run:true});
+  return {logs:uniq(logs), plan:uniq(plan), skip};
+}
+function groups(logs, a, b){ // one row per task, most time first
+  const m = new Map();
+  logs.forEach(x=>{ const ms = over(x,a,b); if (!ms) return; const k = tkey(x.title), g = m.get(k) || {k, ms:0, n:0, names:{}, list:[]}; g.ms += ms; g.n++; g.names[x.title] = (g.names[x.title]||0)+ms; g.list.push(x); m.set(k,g); });
+  return [...m.values()].map(g=>({...g, name:g.k==="renovation" && Object.keys(g.names).length>1 ? "Renovation" : Object.entries(g.names).sort((p,q)=>q[1]-p[1])[0][0]})).sort((p,q)=>q.ms-p.ms);
+}
+// Roman's fixed day (Dec 23): Mon–Fri he leaves at 4 PM to pick up Mariia, then often the gym, dinner, dogs. So weekday advice never goes past 4 PM. He doesn't log everything: time without a log is unknown, never "free".
+const OUT = 16, HOMEDAYS = ["2026-12-25","2027-01-01"]; // weekdays Mariia is off (her calendar): no 4 PM limit
+const leaves = d => d.getDay()>0 && d.getDay()<6 && !HOMEDAYS.includes(ymd(d));
+const outAt = d => { const x = startOfDay(d); x.setHours(OUT); return x; };
+const down5 = d => new Date(Math.floor(+d/300000)*300000);
+async function typicalLogs(d){ // the last 5 weeks, for how long things really take
+  if (DEMO) return d.logs;
+  const t = startOfDay(new Date()), f = addDays(t,-34), x = SNAP.from>ymd(f) ? new Date(SNAP.from+"T00:00:00") : f;
+  try{ return (await statData(x, addDays(t,1))).logs; }catch(e){ return d.logs; }
+}
+function typical(hist, title){ // average per day it was logged; null = never logged
+  const m = {}; hist.filter(x=>!x.run && sameTask(x.title,title)).forEach(x=>{ const k = ymd(x.s); m[k] = (m[k]||0)+(x.e-x.s); });
+  const v = Object.values(m); return v.length ? sumBy(v,x=>x)/v.length : null;
+}
+const MEAL = /(^| )(lunch|dinner|breakfast)( |$)/;
+function need(p, hist){ const t = MEAL.test(norm(p.title)) && typical(hist,p.title); return t ? Math.round(t/300000)*300000 : p.e-p.s; } // lunch as long as it really takes
+function todayTip({logs, plan, skip}, hist){ // what still fits before 4 PM
+  const now = new Date(), t0 = startOfDay(now), out = outAt(now), left = out-now;
+  if (!leaves(now) || left<20*60000 || now.getHours()<6 || skip.some(x=>x.s<=t0 && t0<x.e)) return null;
+  const items = plan.filter(p=>sameDay(p.s,now) && p.s<out && !isDone(p)).map(p=>{
+    const got = logs.filter(x=>sameDay(x.s,now) && sameTask(x.title,p.title)), on = got.some(x=>x.run), meal = MEAL.test(norm(p.title));
+    let ms = need(p,hist) - sumBy(got,x=>x.e-x.s); if (meal && ((got.length && !on) || now-p.e>3600000)) ms = 0; // eaten, or eaten without a log
+    return {k:tkey(p.title), name:p.title, ms:Math.round(ms/300000)*300000, on};
+  }).filter(x=>x.ms>=10*60000);
+  if (!items.length) return null;
+  const all = sumBy(items,x=>x.ms), say = x => `${x.name} ${dur(x.ms)}`;
+  if (all<=left+10*60000){ // 10 min over is still "fits"
+    const f = items[0]; if (f.on || (RUN && items.some(x=>x.on))) return null;
+    const by = down5(out-all); return {t:by-now<10*60000 ? `Today: start ${f.name} now` : `Today: start ${f.name} by ${fmtT(by)}`, y:`Then it all still fits before you leave at 4 PM: ${items.map(say).join(", ")}.`};
+  }
+  let rest = left; const fit = [], no = [];
+  items.slice().sort((x,y)=>(y.k==="job")-(x.k==="job")).forEach(x=>{ const ms = Math.floor(Math.min(x.ms,rest)/300000)*300000; if (ms>=Math.min(x.ms,20*60000)){ fit.push({...x,ms}); rest -= ms; } else no.push(x.name); });
+  const busy = RUN && !items.some(x=>x.on) ? `After ${RUN.task}: ` : "";
+  return {t:`Today: ${dur(left)} until 4 PM, ${dur(all)} still planned`, y:`${busy}${fit.map(say).join(", ")}.${no.length?` No room left for ${no.join(" and ")} today.`:""}`};
+}
+function advise(data, a, b, hist){
+  const {logs, plan, skip} = data, now = new Date(), out = [], one = SP==="day", many = SP==="month" || SP==="year", min = one ? 1 : 2, H = 60000;
+  const D0 = startOfDay, sick = d => skip.some(x=>x.s<=d && d<x.e), isToday = one && sameDay(a,now);
+  const days = [...new Set(logs.map(x=>+D0(x.s)))].map(x=>new Date(x)), L = logs.filter(x=>!x.run);
+  const top = (list, n=3) => { const m = {}; list.forEach(([t,ms])=>{ m[t] = (m[t]||0)+ms; }); return Object.entries(m).filter(x=>x[1]>=300000).sort((p,q)=>q[1]-p[1]).slice(0,n).map(([t,ms])=>`${t} ${dur(ms)}`).join(", "); };
+  const weight = k => k==="job" ? 3 : /renovation|wardrobe|bedroom|paint/.test(k) ? 2.5 : /lunch|nap|dinner|breakfast/.test(k) ? .3 : 1; // his own order: job first, then renovation
+  const on = d => one ? "" : dayN(d)+" ";
+  const G = new Map(), told = new Set(); // told = plan items already explained by another advice
+  // only plan items that are over, on days with a log (an empty day says nothing) and not on sick days
+  plan.filter(p=>p.e<=now && !sick(D0(p.s)) && days.some(d=>sameDay(d,p.s))).forEach(p=>{
+    const got = logs.filter(x=>sameDay(x.s,p.s) && sameTask(x.title,p.title)), k = tkey(p.title);
+    if (!G.has(k)) G.set(k,[]); G.get(k).push({p, got, real:sumBy(got,x=>x.e-x.s), first:got[0] && got[0].s});
+  });
+  const occs = [...G.values()].flat(), gone = o => !o.got.length && !isDone(o.p);
+  // 1. the important thing started late, and what that pushed out before 4 PM
+  G.forEach((occ,k)=>{ if (weight(k)<1) return;
+    const late = occ.filter(o=>o.first && o.first-o.p.s>=45*H), hit = occ.filter(o=>o.got.length);
+    if (late.length<min || late.length<hit.length/2 || (isToday && now<outAt(now))) return;
+    const name = occ[occ.length-1].p.title, before = top(late.flatMap(o=>L.filter(x=>sameDay(x.s,o.p.s) && x.s<o.first && !sameTask(x.title,name)).map(x=>[x.title,x.e-x.s])), 2);
+    const l = late[late.length-1], chain = plan.filter(p=>leaves(l.p.s) && sameDay(p.s,l.p.s) && p.s>=l.p.s && p.s<outAt(l.p.s)), all = sumBy(chain,p=>need(p,hist));
+    const by = chain.length>1 ? down5(outAt(l.p.s)-all) : null, ok = by && by-l.p.s>=15*H;
+    const when = late.length<=3 ? late.map(o=>on(o.p.s)+fmtT(o.first)).join(", ") : `${late.length} times, on average ${dur(sumBy(late,o=>o.first-o.p.s)/late.length)} late`;
+    let push = ""; // one real example of the day running out
+    late.filter(o=>leaves(o.p.s)).forEach(o=>{
+      const off = occs.filter(q=>sameDay(q.p.s,o.p.s) && q.p.s>o.p.s && q.p.s<outAt(o.p.s) && !MEAL.test(norm(q.p.title)) && gone(q)); if (!off.length) return;
+      const past = L.filter(x=>sameDay(x.s,o.p.s) && x.e<=outAt(x.s) && (sameTask(x.title,name) || (MEAL.test(norm(x.title)) && x.s>o.first))); if (!past.length) return;
+      const end = new Date(Math.max(...past.map(x=>+x.e))), rest = outAt(end)-end, f = off[0].p; if (rest>=f.e-f.s) return;
+      off.forEach(q=>told.add(q)); push = ` ${on(o.p.s)?`On ${dayN(o.p.s)} that`:"That"} left ${dur(rest)} before 4 PM, and ${f.title} needs ${dur(f.e-f.s)}.`;
+    });
+    out.push({v:sumBy(late,o=>o.first-o.p.s)/H*weight(k), k, t:ok ? `Start ${name} by ${fmtT(by)} at the latest` : `Start ${name} before anything else`,
+      y:`Started ${when}, planned ${hour(late[0].p.s)}.${before?` Done first: ${before}.`:""}${push}${ok?` From ${fmtT(by)} there is still room for ${chain.map(p=>`${p.title} ${dur(need(p,hist))}`).join(", ")}.`:""}`});
+  });
+  G.forEach((occ,k)=>{ if (out.some(x=>x.k===k)) return; // one advice per task
+    const name = occ[occ.length-1].p.title, w = weight(k), hit = occ.filter(o=>o.got.length), missed = occ.filter(o=>gone(o) && !told.has(o)), c = [];
+    if (missed.length>=min && missed.length>=occ.length/2){
+      const o0 = missed[missed.length-1].p, took = top(missed.flatMap(o=>logs.filter(x=>!sameTask(x.title,name)).map(x=>[x.title, over(x,o.p.s,o.p.e)])),2), v = sumBy(missed,o=>o.p.e-o.p.s)/H*w*1.2, times = missed.length===1 ? "once" : `${missed.length} times`;
+      if (took && w>=1 && sumBy(missed,o=>sumBy(logs,x=>sameTask(x.title,name)?0:over(x,o.p.s,o.p.e)))>=sumBy(missed,o=>o.p.e-o.p.s)/3) c.push({v, t:`Keep ${tRange(o0.s,o0.e).replace(/:00/g,"")} for ${name}`, y:`Planned ${times}, not logged or ticked. That time went to ${took}.`});
+      else if (k==="renovation" && missed.length>=3 && missed.every(o=>leaves(o.p.s))) c.push({v, t:`Put one ${name} block on the weekend`, y:`Planned ${times} on weekdays, not logged or ticked. Saturday and Sunday have no 4 PM limit.`});
+    }
+    if (hit.length>=2){
+      const r1 = sumBy(hit,o=>o.real)/hit.length, p1 = sumBy(hit,o=>o.p.e-o.p.s)/hit.length, d = r1-p1, q = Math.max(15, Math.round(r1/900000)*15)*H;
+      if (d>=20*H && r1/p1>=1.25) c.push({v:d/H*hit.length*w, t:`Plan ${dur(q)} for ${name}, not ${dur(p1)}`, y:`It really takes about ${dur(r1)} (${hit.length} times). That is ${dur(d)} over the plan each time.`});
+      const longest = Math.max(...hit.flatMap(o=>o.got.map(x=>x.e-x.s)));
+      if (-d>=30*H && longest<p1*.7) c.push({v:-d/H*hit.length*w*.8, t:`Split ${name} into blocks of ${dur(Math.round(longest/900000)*900000||900000)}`, y:`Your longest stretch was ${dur(longest)}, the plan asks for ${dur(p1)} at once.`});
+    }
+    if (c.length) out.push(c.sort((x,y)=>y.v-x.v)[0]);
+  });
+  const mainName = (plan.find(p=>tkey(p.title)==="job")||{}).title || "Job search";
+  // 2. more in the day than fits before 4 PM (finished weekdays only)
+  const full = days.filter(d=>leaves(d) && !sick(d) && outAt(d)<=now).map(d=>{
+    const P = plan.filter(p=>sameDay(p.s,d) && p.s<outAt(d)); if (!P.length) return null;
+    const s = P[0].s, e = outAt(d), extra = L.filter(x=>sameDay(x.s,d) && !P.some(p=>sameTask(p.title,x.title))).map(x=>[x.title,over(x,s,e)]);
+    return {s, win:e-s, plan:sumBy(P,p=>over(p,s,e)), extra, ex:sumBy(extra,x=>x[1]), reno:P.find(p=>tkey(p.title)==="renovation")};
+  }).filter(Boolean);
+  if (full.length>=min){
+    const av = f => sumBy(full,f)/full.length, W = av(x=>x.win), P = av(x=>x.plan), E = av(x=>x.ex), too = Math.round((P+E-W)/300000)*300000, r = full[full.length-1].reno, fit = r && r.e-r.s-too;
+    if (too>=30*H) out.push({v:too/H*full.length*1.2, t:one ? `The day was ${dur(too)} too full` : `Your weekdays are about ${dur(too)} too full`,
+      y:`${hour(full[0].s)} to 4 PM is ${dur(W)}. The plan takes ${dur(P)}, other things took ${dur(E)}${one?"":" a day"} (${top(full.flatMap(x=>x.extra),2)}).${fit>=30*H?` ${r.title} of ${dur(fit)} would fit next to them.`:""}`});
+  }
+  const look = L.filter(x=>LOOK.test(norm(x.title)) && tkey(x.title)!=="job"), lookMs = sumBy(look,x=>x.e-x.s);
+  if (look.length>=2 && lookMs>=30*H){
+    const first = look.filter(x=>{ const j = logs.find(y=>sameDay(y.s,x.s) && tkey(y.title)==="job"); return !j || x.s<j.s; }).length;
+    out.push({v:lookMs/H*1.5, t:"Collect the searches and do them in one go", y:`${dur(lookMs)} went to looking for things, ${look.length} separate times (${top(look.map(x=>[x.title,x.e-x.s]))}).${first===look.length?` Every time before ${mainName}.`:first>look.length/2?` ${first} of them before ${mainName}.`:""}`});
+  }
+  const job = L.filter(x=>tkey(x.title)==="job"), am = job.filter(x=>x.s.getHours()<12), pm = job.filter(x=>x.s.getHours()>=12);
+  if (am.length>=2 && pm.length>=2){
+    const A = sumBy(am,x=>x.e-x.s)/am.length, P = sumBy(pm,x=>x.e-x.s)/pm.length, hi = Math.max(A,P), lo = Math.min(A,P);
+    if (hi/lo>=1.4) out.push({v:(hi-lo)/H*3, t:`Keep ${mainName} in the ${A>P?"morning":"afternoon"}`, y:`Started ${A>P?"before":"after"} noon it lasts ${dur(hi)} on average, otherwise ${dur(lo)}.`});
+  }
+  const tips = out.sort((x,y)=>y.v-x.v).slice(0, one?2:many?4:3), tt = !many && a<=now && now<b ? todayTip(data,hist) : null;
+  return {tips:tt ? [tt,...tips] : tips, days:days.length, n:logs.length};
+}
+// this week / month / year next to the one before, per logged day (he doesn't log everything). Shows up by itself once both have enough days.
+async function compare(a, b, d){
+  if (SP==="day") return null;
+  const now = new Date(), pa = shift(-1), pb = SP==="week" ? addDays(pa, WEEKEND?7:5) : a, part = now<b && now>=a; if (pb<=FIRST) return null;
+  const cut = part ? new Date(Math.min(+pb, +pa+(now-a))) : pb, prev = await statData(pa,pb);
+  const cnt = (l,x,y) => new Set(l.filter(z=>over(z,x,y)).map(z=>+startOfDay(z.s))).size, n1 = cnt(d.logs,a,b), n0 = cnt(prev.logs,pa,cut), m = {week:3, month:8, year:40}[SP];
+  if (n1<m || n0<m) return null;
+  const A = groups(d.logs,a,b), B = groups(prev.logs,pa,cut), keys = [...new Set([...A,...B].map(x=>x.k))];
+  const rows = keys.map(k=>{ const x = A.find(g=>g.k===k), y = B.find(g=>g.k===k), p = x ? x.ms/n1 : 0, q = y ? y.ms/n0 : 0, df = Math.round((p-q)/H1M);
+    return {k, name:(x||y).name, now:p, df, diff:Math.abs(df)<3 ? "same" : `${df>0?"+":"−"}${dur(Math.abs(df)*H1M)}`}; });
+  const main = ["job","renovation"].map(k=>rows.find(x=>x.k===k)).filter(Boolean), more = rows.filter(x=>!main.includes(x) && Math.abs(x.df)>=20).sort((x,y)=>Math.abs(y.df)-Math.abs(x.df)).slice(0,2);
+  const t0 = startOfDay(now), cur = a<=t0 && t0<(SP==="week" ? addDays(a,7) : b);
+  return {rows:[...main,...more], n1, n0, part, label:SP==="week" ? (cur?"last week":"the week before") : SP==="month" ? monthN(pa) : String(pa.getFullYear())};
+}
+const H1M = 60000;
+async function aiSummary(a){ // Sunday's text from Google AI (Home Assistant automation "TimePlan: weekly AI summary")
+  if (DEMO) return null;
+  const get = async x => (await calEvents(LOGCAL, x, addDays(x,7))).filter(e=>e.start.date && e.start.date>=ymd(x) && AISUM.test(e.summary||"")).pop();
+  const e = await get(a); if (e) return {day:new Date(e.start.date+"T00:00:00").toLocaleDateString([],{weekday:"long"}), text:String(e.description||"").split("\n").map(x=>x.replace(/^\s*-\s*/,"").trim()).filter(Boolean)};
+  if (+a!==+weekStart(new Date())) return null;
+  const p = addDays(a,-7); return p>=weekStart(FIRST) && await get(p) ? {last:ymd(p)} : null;
+}
+function statHead(a, b){
+  const t0 = startOfDay(new Date()), isNow = a<=t0 && t0<(SP==="week" ? addDays(a,7) : b), last = +shift(1)===+(SP==="week" ? weekStart(t0) : SP==="day" ? t0 : SP==="month" ? new Date(t0.getFullYear(),t0.getMonth(),1) : new Date(t0.getFullYear(),0,1));
+  $("sTitle").textContent = SP==="day" ? (isNow?"Today":last?"Yesterday":a.toLocaleDateString([],{weekday:"long"})) : SP==="week" ? (isNow?"This week":last?"Last week":fmtRange(a,addDays(b,-1))) : SP==="month" ? monthN(a) : String(a.getFullYear());
+  $("sSub").textContent = "Statistics" + (SP==="day" ? " · "+fmtD(a) : SP==="week" && (isNow||last) ? " · "+fmtRange(a,addDays(b,-1)) : SP==="month" ? " · "+a.getFullYear() : "");
+  $("sNext").disabled = isNow || a>t0; $("sPrev").disabled = a<=FIRST;
+  $("sSeg").querySelectorAll("button").forEach(x=>{ x.classList.toggle("on",x.dataset.p===SP); x.setAttribute("aria-pressed",x.dataset.p===SP); });
+  $("sBack").textContent = MODE==="done" ? "‹ Done" : "‹ Plan";
+}
+async function renderStats(quiet){
+  const me = ++SSEQ, [a,b] = period(), box = $("sbody"); statHead(a,b);
+  if (!quiet) box.innerHTML = '<p class="muted">Loading…</p>', box.className = "";
+  let d; try{ if (!DEMO && !SNAP) throw new Error("No data yet. Try again in a minute."); d = await statData(a,b); }
+  catch(e){ if (me===SSEQ && !quiet) box.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
+  const [hist, cmp, ai] = await Promise.all([typicalLogs(d), compare(a,b,d).catch(()=>null), SP==="week" ? aiSummary(a).catch(()=>null) : null]);
+  if (me!==SSEQ) return;
+  const g = groups(d.logs,a,b), tot = sumBy(g,x=>x.ms);
+  const wk = SP==="week" ? `<button type="button" id="sWe">${WEEKEND ? "Only Mon–Fri" : "+ Sat, Sun"}</button>` : "";
+  if (!tot){ box.className = ""; box.innerHTML = `<div class="sum"><span>Nothing logged ${SP==="day"?"this day":"in this "+SP}.</span>${wk}</div>`; return wireStats(); }
+  // parts of the period: days, weeks or months; a tap opens that part
+  let parts = [];
+  if (SP==="week") for (let x=a; x<b; x=addDays(x,1)) parts.push([x,addDays(x,1),`${dayN(x)} ${x.getDate()}`,"day"]);
+  if (SP==="month") for (let x=weekStart(a); x<b; x=addDays(x,7)){ const s = x<a?a:x, e = addDays(x,7)>b?b:addDays(x,7); parts.push([s,e,fmtRange(s,addDays(e,-1)),"week"]); }
+  if (SP==="year") for (let i=0;i<12;i++) parts.push([new Date(a.getFullYear(),i,1),new Date(a.getFullYear(),i+1,1),monthN(new Date(a.getFullYear(),i,1)),"month"]);
+  const val = (x,y,list=d.logs) => sumBy(list,l=>over(l,x,y));
+  const nd = new Set(d.logs.filter(x=>over(x,a,b)).map(x=>+startOfDay(x.s))).size;
+  const bar = (x,m) => `<span class="br"><i style="width:${(x/m*100).toFixed(1)}%"></i></span>`;
+  const rowIn = (x,m,name,extra="") => `<span class="pc">${pct(x,tot)}</span><span><span class="tx"><span class="n">${esc(name)}</span><span class="tm">${dur(x)}${extra}</span></span>${bar(x,m)}</span>`;
+  const det = x => (SP==="day" ? x.list.map(l=>`${tRange(l.s,l.e)} · ${dur(l.e-l.s)}`) : parts.map(p=>[p[2],val(p[0],p[1],x.list)]).filter(p=>p[1]).map(p=>`${p[0]}: ${dur(p[1])} · ${pct(p[1],x.ms)}`)).concat(Object.keys(x.names).length>1 ? ["Counted together: "+Object.entries(x.names).sort((p,q)=>q[1]-p[1]).map(([n,ms])=>`${esc(n)} ${dur(ms)}`).join(", ")] : []).join("<br>");
+  const li = x => `<details><summary class="sr">${rowIn(x.ms,g[0].ms,x.name,x.n>1?` · ${x.n}×`:"")}</summary><div class="sdet">${det(x)}</div></details>`;
+  const show = g.length>9 ? 8 : g.length, rest = g.slice(show), restMs = sumBy(rest,x=>x.ms);
+  const pm = Math.max(...parts.map(p=>val(p[0],p[1])), 1), t0 = new Date();
+  const adv = advise(d,a,b,hist);
+  const aiBox = ai && ai.text ? `<section class="sec"><div class="lab">Week summary</div><div class="adv"><ol>${ai.text.map(x=>`<li><span>${esc(x)}</span></li>`).join("")}</ol><p>Written by Google AI on ${esc(ai.day)} from your log and plan.</p></div></section>` : "";
+  const cmpBox = cmp ? `<section class="sec"><div class="lab">Compared with ${cmp.label}</div>${cmp.rows.map(x=>`<div class="cmp"><span class="n">${esc(x.name)}</span><span class="tm">${x.now ? dur(x.now)+" a day" : "none"} · <b>${x.diff}</b></span></div>`).join("")}<p class="cmpn">Average per logged day: ${cmp.n1} days now, ${cmp.n0} ${cmp.part?"at the same point ":""}then.</p></section>` : "";
+  box.className = "two";
+  box.innerHTML = `<div class="sum"><b>${dur(tot)}</b><span>${SP==="day" ? `${d.logs.length} ${d.logs.length===1?"entry":"entries"}` : `logged on ${nd} day${nd===1?"":"s"} · ${dur(tot/nd)} a day`}</span>${wk}</div>
+    <div><section class="sec"><div class="lab">Most to least</div>${g.slice(0,show).map(li).join("")}${rest.length?`<details class="more"><summary>${rest.length} more · ${dur(restMs)} · ${pct(restMs,tot)} ›</summary>${rest.map(li).join("")}</details>`:""}</section></div>
+    <div>${parts.length?`<section class="sec"><div class="lab">${{week:"By day",month:"By week",year:"By month"}[SP]}</div>${parts.filter(p=>p[0]<=t0 && p[1]>FIRST && (SP==="week" || val(p[0],p[1]))).map(p=>`<button type="button" class="sr ${p[0]<=t0&&t0<p[1]?"now":""}" data-go="${p[3]}|${ymd(p[0])}">${rowIn(val(p[0],p[1]),pm,p[2])}</button>`).join("")}</section>`:""}
+    ${cmpBox}${aiBox}<section class="sec"><div class="lab">What to improve</div><div class="adv">${adv.tips.length?`<ol>${adv.tips.map(t=>`<li><b>${esc(t.t)}</b><span>${esc(t.y)}</span></li>`).join("")}</ol>`:`<span style="margin:0">Nothing stands out ${SP==="day"?"for this day":"yet"}.</span>`}<p>Only from your own log and plan: ${adv.days} day${adv.days===1?"":"s"}, ${adv.n} entr${adv.n===1?"y":"ies"}.${adv.days<5&&SP!=="day"?" It gets sharper with more days.":""}</p></div>${ai && ai.last ? `<button type="button" class="aib" data-go="week|${ai.last}">Last week's summary ›</button>` : ""}</section></div>`;
+  wireStats();
+}
+function wireStats(){
+  if ($("sWe")) $("sWe").onclick = ()=>{ WEEKEND = !WEEKEND; localStorage.setItem("tp_weekend",WEEKEND?"1":"0"); renderStats(true); };
+  $("sbody").querySelectorAll("[data-go]").forEach(x=> x.onclick = ()=>{ const [p,d] = x.dataset.go.split("|"); SP = p; SD = new Date(d+"T00:00:00"); if (SD<FIRST) SD = FIRST; scrollTo(0,0); renderStats(); });
+}
+function openStats(){ STATS = true; SP = "week"; const t = startOfDay(new Date()); SD = day>t ? t : day<FIRST ? FIRST : day; document.body.classList.add("stats"); scrollTo(0,0); renderStats(); }
+function closeStats(){ STATS = false; document.body.classList.remove("stats"); scrollTo(0,0); }
+$("statsBtn").onclick = openStats; $("sBack").onclick = closeStats;
+$("sPrev").onclick = ()=>{ SD = shift(-1); scrollTo(0,0); renderStats(); }; $("sNext").onclick = ()=>{ SD = shift(1); scrollTo(0,0); renderStats(); };
+$("sSeg").onclick = ev=>{ const x = ev.target.closest("[data-p]"); if (!x) return; const t = startOfDay(new Date()), [a,b] = period();
+  if (a<=t && t<(SP==="week"?addDays(a,7):b)) SD = t; else if (SD<FIRST) SD = FIRST; // from the current period you land on today, this week, this month
+  SP = x.dataset.p; scrollTo(0,0); renderStats(); };
+$("sPick").onclick = ()=> pickPeriod(SD.getFullYear());
+function pickPeriod(y){
+  const t = new Date(), ok = m => new Date(y,m+1,1)>FIRST && new Date(y,m,1)<=t;
+  openL(`<div class="yrow"><button type="button" class="navb" id="pY0" aria-label="Previous year" ${y<=FIRST.getFullYear()?"disabled":""}>‹</button><b>${y}</b><button type="button" class="navb" id="pY1" aria-label="Next year" ${y>=t.getFullYear()?"disabled":""}>›</button></div>
+    <div class="mgrid">${Array.from({length:12},(_,m)=>`<button type="button" data-m="${m}" class="${SP==="month"&&SD.getFullYear()===y&&SD.getMonth()===m?"on":""}" ${ok(m)?"":"disabled"}>${monthN(new Date(y,m,1),{month:"short"})}</button>`).join("")}</div>
+    <button type="button" class="primary" id="pAll" style="width:100%;margin-top:10px">Whole year ${y}</button>`);
+  const set = (p,d)=>{ SP = p; SD = d; closeSheet(); scrollTo(0,0); renderStats(); };
+  $("pY0").onclick = ()=>pickPeriod(y-1); $("pY1").onclick = ()=>pickPeriod(y+1); $("pAll").onclick = ()=>set("year",new Date(y,0,1));
+  $("lbody").querySelectorAll("[data-m]").forEach(x=> x.onclick = ()=>set("month",new Date(y,+x.dataset.m,1)));
+}
 
 // ---------- demo data (only with ?demo=1, for previews)
 function demoData(start){
